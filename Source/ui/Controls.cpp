@@ -227,7 +227,7 @@ void ParamSlider::itemDropped (const SourceDetails& d)
 }
 
 //==============================================================================
-Rune::Rune (VesselProcessor& p, int id, const juce::String& caption, bool header) : pid (id)
+Rune::Rune (VesselProcessor& p, int id, const juce::String& caption, bool header) : pid (id), proc (p)
 {
     setButtonText (caption.isNotEmpty() ? caption : juce::String (vessel::spec (pid).name));
     getProperties().set ("header", header);
@@ -236,7 +236,7 @@ Rune::Rune (VesselProcessor& p, int id, const juce::String& caption, bool header
 
 //==============================================================================
 Selector::Selector (VesselProcessor& p, int id, const juce::String& cap, bool compactIn)
-    : pid (id), caption (cap.isNotEmpty() ? cap : juce::String (vessel::spec (id).name)), compact (compactIn)
+    : pid (id), proc (p), caption (cap.isNotEmpty() ? cap : juce::String (vessel::spec (id).name)), compact (compactIn)
 {
     auto* choice = dynamic_cast<juce::AudioParameterChoice*> (p.param (pid));
     jassert (choice != nullptr);

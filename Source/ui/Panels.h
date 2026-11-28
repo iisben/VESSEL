@@ -18,7 +18,8 @@ struct Registry
 //==============================================================================
 /** A vertical rank: rune header (or plain title) + feature number, rows of controls,
     and an optional "instrument" area at the bottom that visualises the module's state. */
-class ModuleColumn : public juce::Component
+class ModuleColumn : public juce::Component,
+                     public HoverInfoSource
 {
 public:
     ModuleColumn (VesselProcessor&, Registry&, const juce::String& title, const juce::String& featureNo, int togglePid = -1);
@@ -38,6 +39,7 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     void refresh();
+    HoverInfo hoverInfoAt (juce::Point<int>) const override { return describeModule (title); }
 
 private:
     struct Row { std::vector<juce::Component*> items; int height; std::vector<float> weights; };
@@ -69,7 +71,8 @@ private:
 
 //==============================================================================
 /** Left rail: the five stages as a signal column, plus the voice block. */
-class Spine : public juce::Component
+class Spine : public juce::Component,
+              public HoverInfoSource
 {
 public:
     Spine (VesselProcessor&, Registry&);
@@ -81,6 +84,7 @@ public:
     void mouseDown (const juce::MouseEvent&) override;
     void mouseMove (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override { hover = -1; repaint(); }
+    HoverInfo hoverInfoAt (juce::Point<int>) const override;
 
     static constexpr int kStageH = 64, kTop = 14;
 
@@ -92,28 +96,39 @@ private:
 };
 
 //==============================================================================
-class Header : public juce::Component
+class Header : public juce::Component,
+               public HoverInfoSource
 {
 public:
     explicit Header (VesselProcessor&);
     void paint (juce::Graphics&) override;
     void resized() override;
     void mouseDown (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override;
+    HoverInfo hoverInfoAt (juce::Point<int>) const override;
 
     std::function<void()> onBrowse;   // the preset name was clicked
     std::function<void()> onTorch;    // the Lights Out button was clicked
     std::function<void()> onKeys;     // the QWERTY keyboard piano pill was clicked
-    /** The Lights Out button, top right (header coordinates). */
-    juce::Rectangle<int> lightsArea() const { return { getWidth() - 132, getHeight() / 2 - 14, 114, 28 }; }
+    std::function<void()> onSettings; // the Settings gear button was clicked
+    /** Settings button, far right (header coordinates). */
+    juce::Rectangle<int> settingsArea() const { return { getWidth() - 38, getHeight() / 2 - 14, 28, 28 }; }
+    /** The Lights Out button, left of Settings (header coordinates). */
+    juce::Rectangle<int> lightsArea() const   { return { settingsArea().getX() - 116, getHeight() / 2 - 14, 108, 28 }; }
     /** Computer keyboard piano toggle pill, left of Lights Out. */
-    juce::Rectangle<int> keysArea() const   { return { lightsArea().getX() - 90, getHeight() / 2 - 14, 80, 28 }; }
+    juce::Rectangle<int> keysArea() const     { return { lightsArea().getX() - 84, getHeight() / 2 - 14, 76, 28 }; }
     void setBrowserOpen (bool o) { browserOpen = o; repaint(); }
     void setQwertyState (bool on, int octave) { qwertyOn = on; qwertyOct = octave; repaint(); }
+    void setSettingsOpen (bool o) { settingsOpen = o; repaint(); }
 
 private:
     bool browserOpen = false;
     bool qwertyOn = false;
+    bool settingsOpen = false;
     int qwertyOct = 3;
+    int hoverBtn = 0; // 0 none, 1 keys, 2 lights, 3 settings, 4 preset
+    mutable std::array<juce::Rectangle<float>, 4> lampAreas {};
     juce::Rectangle<int> presetArea() const;
     VesselProcessor& proc;
     juce::TextButton prev { "<" }, next { ">" };
@@ -121,13 +136,15 @@ private:
 
 //==============================================================================
 /** Right rail: the vessel meter + phase scope, then clipper, exciter and mono collapse. */
-class MasterRail : public juce::Component
+class MasterRail : public juce::Component,
+                   public HoverInfoSource
 {
 public:
     MasterRail (VesselProcessor&, Registry&);
     void paint (juce::Graphics&) override;
     void resized() override;
     void refresh();
+    HoverInfo hoverInfoAt (juce::Point<int>) const override;
 
 private:
     void paintMeter (juce::Graphics&, juce::Rectangle<float>);
@@ -146,7 +163,8 @@ private:
     warped LFOs (motion controls, shape canvas, four routes each), then EXPRESSION (velocity, mod wheel and
     aftertouch, two routes each).
     Mapping: drag an LFO tab, a macro's diamond or an expression header onto any control, or right-click the control. */
-class ModPanel : public juce::Component
+class ModPanel : public juce::Component,
+                 public HoverInfoSource
 {
 public:
     ModPanel (VesselProcessor&, Registry&);
@@ -158,6 +176,7 @@ public:
     void mouseUp (const juce::MouseEvent&) override;
     void mouseMove (const juce::MouseEvent&) override;
     void mouseDoubleClick (const juce::MouseEvent&) override;
+    HoverInfo hoverInfoAt (juce::Point<int>) const override;
     void select (int page);   // 0..2 LFO, 3 expression, 4 macros
     void selectMacro (int m);
     void refresh();

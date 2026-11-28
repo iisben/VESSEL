@@ -37,6 +37,9 @@ public:
     /** Computer keyboard musical typing (auto-enabled in Standalone, optional toggle in DAWs). */
     void setQwertyKeys (bool on);
     void releaseAllQwertyNotes();
+    /** Hover info popups (persisted across sessions; toggleable from the header Settings menu). */
+    void setHoverInfoEnabled (bool on);
+    bool isHoverInfoEnabled() const noexcept { return infoPopup.isInfoEnabled(); }
 
     // RouteListener
     void routeChanged (vessel::ui::ModSource, int slot, vessel::ui::routing::Result, int targetPid) override;
@@ -44,6 +47,8 @@ public:
 
 private:
     void timerCallback() override;
+    void updateHoverInfo();
+    void openSettingsMenu();
     void dragOperationStarted (const juce::DragAndDropTarget::SourceDetails&) override;
     void dragOperationEnded (const juce::DragAndDropTarget::SourceDetails&) override;
 
@@ -60,8 +65,8 @@ private:
     std::unique_ptr<vessel::ui::MasterRail> rail;
     std::unique_ptr<vessel::ui::ModPanel> mod;
     std::unique_ptr<vessel::ui::PresetBrowser> browser;
-    std::unique_ptr<juce::TooltipWindow> tooltips;
     vessel::ui::Torch torch;
+    vessel::ui::InfoPopup infoPopup;
 
     int stage = 0;
     bool glWasAlive = false;

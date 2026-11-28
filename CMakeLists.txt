@@ -70,7 +70,8 @@ target_sources(Vessel PRIVATE
   Source/ui/Backdrop.cpp
   Source/ui/Torch.cpp
   Source/ui/Panels.cpp
-  Source/ui/Routing.cpp)
+  Source/ui/Routing.cpp
+  Source/ui/InfoCatalog.cpp)
 
 target_include_directories(Vessel PRIVATE Source)
 

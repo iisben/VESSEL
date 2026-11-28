@@ -601,6 +601,8 @@ std::unique_ptr<StagePage> buildStage (int index, VesselProcessor& p, Registry& 
             cv.row ({ &cv.selector (conv_ir, "Space") }, S);
             cv.row ({ &cv.halo (conv_size, "Size"), &cv.halo (conv_mix, "Mix") }, H);
             auto& load = cv.button ("Load IR");
+            load.getProperties().set ("infoTitle", "Load User IR");
+            load.getProperties().set ("infoBody", "Opens a file chooser to load your own WAV, AIFF, or FLAC impulse response into the Body convolution engine.");
             cv.row ({ &load }, R);
             load.onClick = [alive = p.aliveToken(), procPtr = &p]
             {
@@ -771,6 +773,12 @@ void Spine::mouseMove (const juce::MouseEvent& e)
     if (h != hover) { hover = h; repaint(); }
 }
 
+HoverInfo Spine::hoverInfoAt (juce::Point<int> p) const
+{
+    const int s = stageAt (p);
+    return s >= 0 ? describeStage (s) : HoverInfo {};
+}
+
 void Spine::paint (juce::Graphics& g)
 {
     g.setColour (basin.withAlpha (0.55f));
@@ -820,13 +828,17 @@ void Spine::paint (juce::Graphics& g)
 Header::Header (VesselProcessor& p) : proc (p)
 {
     for (auto* b : { &prev, &next }) addAndMakeVisible (*b);
+    prev.getProperties().set ("infoTitle", "Previous Preset");
+    prev.getProperties().set ("infoBody", "Steps backward to the previous preset in the factory bank.");
+    next.getProperties().set ("infoTitle", "Next Preset");
+    next.getProperties().set ("infoBody", "Steps forward to the next preset in the factory bank.");
     prev.onClick = [this] { const int n = proc.getNumPrograms(); proc.setCurrentProgram ((proc.getCurrentProgram() + n - 1) % n); repaint(); };
     next.onClick = [this] { const int n = proc.getNumPrograms(); proc.setCurrentProgram ((proc.getCurrentProgram() + 1) % n); repaint(); };
 }
 
 juce::Rectangle<int> Header::presetArea() const
 {
-    return juce::Rectangle<int> (300, 34).withCentre ({ getWidth() / 2, getHeight() / 2 + 2 });
+    return juce::Rectangle<int> (264, 34).withCentre ({ getWidth() / 2, getHeight() / 2 + 2 });
 }
 
 void Header::resized()
@@ -841,6 +853,52 @@ void Header::mouseDown (const juce::MouseEvent& e)
     if (presetArea().reduced (26, 0).contains (e.getPosition()) && onBrowse) onBrowse();
     else if (keysArea().contains (e.getPosition()) && onKeys) onKeys();
     else if (lightsArea().contains (e.getPosition()) && onTorch) onTorch();
+    else if (settingsArea().contains (e.getPosition()) && onSettings) onSettings();
+}
+
+void Header::mouseMove (const juce::MouseEvent& e)
+{
+    const auto pt = e.getPosition();
+    const int hb = settingsArea().contains (pt) ? 3
+                 : lightsArea().contains (pt)   ? 2
+                 : keysArea().contains (pt)     ? 1
+                 : presetArea().reduced (26, 0).contains (pt) ? 4 : 0;
+    if (hb != hoverBtn) { hoverBtn = hb; repaint(); }
+    setMouseCursor (hb != 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
+}
+
+void Header::mouseExit (const juce::MouseEvent&)
+{
+    if (hoverBtn != 0) { hoverBtn = 0; repaint(); }
+    setMouseCursor (juce::MouseCursor::NormalCursor);
+}
+
+HoverInfo Header::hoverInfoAt (juce::Point<int> pt) const
+{
+    if (settingsArea().contains (pt))
+        return { "Settings", "Open VESSEL settings to toggle Hover Info Popups, Computer Keyboard Piano, Lights Out, or reset window size.", {} };
+    if (lightsArea().contains (pt))
+        return { "Lights Out", "Dims the interface into darkness and illuminates controls under your cursor like a torch.", {} };
+    if (keysArea().contains (pt))
+        return { "Keyboard Piano", "Play notes directly on your computer keyboard (A-' white, W-P black). Press Z/X for octave and C/V for velocity.", {} };
+    if (presetArea().reduced (26, 0).contains (pt))
+        return { "Preset Browser", "Click to browse all 116 loudness-matched factory presets by category and character tags.", {} };
+
+    static const char* kLampTitles[4] { "Sub Status", "Loop Status", "Motor Status", "Clip Indicator" };
+    static const char* kLampBodies[4] {
+        "Lights up whenever the clean Sub bus is actively outputting low-end energy.",
+        "Lights up when the Grain micro-looper is holding a frozen or stutter-captured loop.",
+        "Lights up while the Tape Motor capstan is spinning up or braking down.",
+        "Flashes crimson when the master ADAA2 Clipper / True-Peak ceiling catches peaks."
+    };
+    const auto pf = pt.toFloat();
+    for (int i = 0; i < 4; ++i)
+        if (lampAreas[(size_t) i].expanded (4.0f, 6.0f).contains (pf))
+            return { kLampTitles[i], kLampBodies[i], {} };
+
+    if (pt.x < 340)
+        return { "VESSEL", "5-stage dark cinematic synth and effects rack: Source, Ruin, Shape, Space, and Pressure.", {} };
+    return {};
 }
 
 void Header::paint (juce::Graphics& g)
@@ -903,33 +961,64 @@ void Header::paint (juce::Graphics& g)
         { "loop",  t.grainLooping.load(), violet },
         { "motor", t.tapeSpeed.load() < 0.995f, chlorine },
         { "clip",  t.clipCount.load() > 0, blood } };
-    // lights out: a real button, far right, and it stays readable in the dark (the torch leaves it unlit)
+    // settings gear button, far right
+    {
+        const bool hot = settingsOpen || hoverBtn == 3;
+        const auto r = settingsArea().toFloat().reduced (0.5f);
+        g.setColour (settingsOpen ? violet.withAlpha (0.22f) : hot ? frost.withAlpha (0.09f) : frost.withAlpha (0.04f));
+        g.fillRoundedRectangle (r, 5.0f);
+        g.setColour (settingsOpen ? violet : hot ? frost.withAlpha (0.85f) : pewter.withAlpha (0.75f));
+        g.drawRoundedRectangle (r, 5.0f, 1.15f);
+
+        const auto c = r.getCentre();
+        const auto iconCol = settingsOpen ? violet : hot ? frost : pewter.withAlpha (0.92f);
+        g.setColour (iconCol);
+        juce::Path gear;
+        constexpr int teeth = 8;
+        constexpr float rOut = 7.4f, rIn = 5.4f;
+        for (int k = 0; k < teeth * 2; ++k)
+        {
+            const float a0 = (float) k * dsp::kPi / (float) teeth - 0.14f;
+            const float a1 = (float) k * dsp::kPi / (float) teeth + 0.14f;
+            const float rad = (k & 1) == 0 ? rOut : rIn;
+            const juce::Point<float> p0 { c.x + rad * std::cos (a0), c.y + rad * std::sin (a0) };
+            const juce::Point<float> p1 { c.x + rad * std::cos (a1), c.y + rad * std::sin (a1) };
+            if (k == 0) gear.startNewSubPath (p0); else gear.lineTo (p0);
+            gear.lineTo (p1);
+        }
+        gear.closeSubPath();
+        g.strokePath (gear, juce::PathStrokeType (1.25f, juce::PathStrokeType::mitered, juce::PathStrokeType::rounded));
+        g.drawEllipse (juce::Rectangle<float> (4.8f, 4.8f).withCentre (c), 1.25f);
+    }
+    // lights out: left of settings, stays readable in the dark (the torch leaves it unlit)
     {
         const bool on = proc.torchOn.load();
+        const bool hot = hoverBtn == 2;
         const juce::Colour amber (0xffffb45a);
         const auto r = lightsArea().toFloat().reduced (0.5f);
-        g.setColour (on ? amber.withAlpha (0.16f) : frost.withAlpha (0.04f));
+        g.setColour (on ? amber.withAlpha (0.16f) : hot ? frost.withAlpha (0.08f) : frost.withAlpha (0.04f));
         g.fillRoundedRectangle (r, 5.0f);
-        g.setColour (on ? amber : pewter.withAlpha (0.8f));
+        g.setColour (on ? amber : hot ? frost.withAlpha (0.9f) : pewter.withAlpha (0.8f));
         g.drawRoundedRectangle (r, 5.0f, 1.2f);
-        const juce::Point<float> bulb { r.getX() + 15.0f, r.getCentreY() };   // a torch lens
+        const juce::Point<float> bulb { r.getX() + 14.0f, r.getCentreY() };   // a torch lens
         if (on) { g.setColour (amber.withAlpha (0.35f)); g.fillEllipse (juce::Rectangle<float> (14.0f, 14.0f).withCentre (bulb)); }
         g.setColour (on ? amber : frost.withAlpha (0.85f));
         g.drawEllipse (juce::Rectangle<float> (9.0f, 9.0f).withCentre (bulb), 1.3f);
         if (on) g.fillEllipse (juce::Rectangle<float> (4.0f, 4.0f).withCentre (bulb));
-        drawCaps (g, "lights out", r.withTrimmedLeft (26.0f), 9.5f, on ? amber : frost, juce::Justification::centredLeft, 0.22f);
+        drawCaps (g, "lights out", r.withTrimmedLeft (24.0f), 9.2f, on ? amber : frost, juce::Justification::centredLeft, 0.20f);
     }
     // computer keyboard piano pill (auto-ON in Standalone; optional toggle in DAWs)
     {
+        const bool hot = hoverBtn == 1;
         const auto r = keysArea().toFloat().reduced (0.5f);
-        g.setColour (qwertyOn ? violet.withAlpha (0.20f) : frost.withAlpha (0.04f));
+        g.setColour (qwertyOn ? violet.withAlpha (0.20f) : hot ? frost.withAlpha (0.08f) : frost.withAlpha (0.04f));
         g.fillRoundedRectangle (r, 5.0f);
-        g.setColour (qwertyOn ? violet : pewter.withAlpha (0.75f));
+        g.setColour (qwertyOn ? violet : hot ? frost.withAlpha (0.85f) : pewter.withAlpha (0.75f));
         g.drawRoundedRectangle (r, 5.0f, 1.15f);
         const juce::String lbl = qwertyOn ? ("KEYS C" + juce::String (qwertyOct)) : "KEYS";
-        drawCaps (g, lbl, r, 9.5f, qwertyOn ? frost : pewter, juce::Justification::centred, 0.16f);
+        drawCaps (g, lbl, r, 9.2f, qwertyOn ? frost : hot ? frost : pewter, juce::Justification::centred, 0.14f);
     }
-    float x = (float) keysArea().getX() - 18.0f;
+    float x = (float) keysArea().getX() - 14.0f;
     for (int i = 3; i >= 0; --i)
     {
         const auto& l = lamps[i];
@@ -939,7 +1028,8 @@ void Header::paint (juce::Graphics& g)
         const juce::Point<float> c { x - 9.0f, h * 0.5f };
         if (l.on) { g.setColour (l.c); g.fillPath (diamond (c, 7.0f)); }
         else      { g.setColour (pewter.withAlpha (0.5f)); g.strokePath (diamond (c, 7.0f), juce::PathStrokeType (1.0f)); }
-        x -= 26.0f;
+        lampAreas[(size_t) i] = { x - 15.0f, h * 0.5f - 9.0f, tw + 16.0f, 18.0f };
+        x -= 20.0f;
     }
     drawRule (g, h - 1.0f, 0.0f, w, seamHi);
 }
@@ -1085,6 +1175,20 @@ void MasterRail::paintTelemetry (juce::Graphics& g, juce::Rectangle<float> r)
     bar (g, r.withTrimmedTop (28.0f).withHeight (20.0f), std::sqrt (rms) * 1.4f, frost.withAlpha (0.7f), "energy", dbText (rms));
 }
 
+HoverInfo MasterRail::hoverInfoAt (juce::Point<int> pt) const
+{
+    const auto pf = pt.toFloat();
+    if (meterArea.expanded (4.0f).contains (pf))
+        return { "Output Meter", "Stereo peak vials showing left/right output level, clipper ceiling line (crimson), and top clip indicator diamond.", {} };
+    if (scopeArea.expanded (4.0f).contains (pf))
+        return { "Phase Scope", "Stereo vectorscope (goniometer). Vertical center line is mono (M); horizontal spread shows stereo width (L/R).", {} };
+    if (telemetryArea.expanded (4.0f).contains (pf))
+        return { "Sub & Energy", "Live level meters tracking clean Sub bus output and overall RMS loudness energy.", {} };
+    if (pt.y < 34)
+        return { "Master Output Rail", "Always-visible final output metering, clipper, exciter, bass mono collapse, and master resonant tone filter.", {} };
+    return {};
+}
+
 //==============================================================================
 namespace
 {
@@ -1165,7 +1269,8 @@ ModPanel::ModPanel (VesselProcessor& p, Registry& reg) : proc (p)
 
     addChildComponent (scatter);
     scatter.onClick = [this] { if (current < kNumLfos) proc.randomiseDrawTable (current); };
-    scatter.setTooltip ("New random drawn shape");
+    scatter.getProperties().set ("infoTitle", "Scatter Shape");
+    scatter.getProperties().set ("infoBody", "Generates a fresh random 32-point modulation curve for this LFO's Drawn shape.");
     select (kMacroPage);
 }
 
@@ -1617,6 +1722,54 @@ void ModPanel::mouseMove (const juce::MouseEvent& e)
 {
     ModSource s;
     setMouseCursor (sourceAt (e.position, s) ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::NormalCursor);
+}
+
+HoverInfo ModPanel::hoverInfoAt (juce::Point<int> pt) const
+{
+    const auto pf = pt.toFloat();
+    if (tabs.contains (pf))
+    {
+        const int tab = juce::jlimit (0, kPages - 1, (int) ((pf.y - tabs.getY()) / (tabs.getHeight() / (float) kPages)));
+        const int page = pageAtTab (tab);
+        if (page == kMacroPage)
+            return { "Macros Tab", "Eight assignable performance knobs with up to six modulation routes each.", {} };
+        if (page == kExprPage)
+            return { "Expression Tab", "Routes MIDI Velocity, Mod Wheel (CC 1), and Channel/Poly Aftertouch to synth controls.", {} };
+        return { "LFO " + juce::String (page + 1),
+                 "Warped modulation LFO with 4 routing slots, tempo sync, trigger modes, and freehand waveform drawing.",
+                 "Drag this tab onto any knob to route LFO " + juce::String (page + 1) };
+    }
+    if (current == kMacroPage)
+    {
+        for (int m = 0; m < kNumMacros; ++m)
+        {
+            if (macroHead (m).contains (pf))
+            {
+                const auto name = proc.macroName (m);
+                const auto title = name.isNotEmpty() ? (name + " (Macro " + juce::String (m + 1) + ")") : ("Macro " + juce::String (m + 1));
+                return { title, "Selects this macro's six routing slots below. Drag its diamond onto any control to assign a route.",
+                         juce::String::fromUTF8 ("Drag diamond to route \xc2\xb7 Double-click name to rename") };
+            }
+        }
+    }
+    else if (current == kExprPage)
+    {
+        static const char* kExprTitles[3] { "Velocity", "Mod Wheel", "Aftertouch" };
+        static const char* kExprBodies[3] {
+            "Modulates voice targets individually per note from key-strike velocity, or global targets from the latest note.",
+            "Modulates up to two destinations continuously from MIDI CC 1 (Mod Wheel).",
+            "Modulates up to two destinations from channel pressure or polyphonic aftertouch."
+        };
+        for (int src = 0; src < 3; ++src)
+            if (exprHead (src).contains (pf))
+                return { kExprTitles[src], kExprBodies[src], "Drag header onto any knob to assign a route" };
+    }
+    else if (current < kNumLfos && canvas.contains (pf))
+    {
+        return { "LFO " + juce::String (current + 1) + " Shape Canvas",
+                 "Displays the warped LFO waveform and live phase playhead. Select the Drawn shape to sketch curves directly with your mouse.", {} };
+    }
+    return {};
 }
 
 void ModPanel::showMessage (const juce::String& m)

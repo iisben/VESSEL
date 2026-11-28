@@ -24,9 +24,10 @@ VesselEditor::VesselEditor (VesselProcessor& p)
     canvas.addChildComponent (*browser);
     browser->onClose  = [this] { showBrowser (false); };
     browser->onLoaded = [this] { header->repaint(); };
-    header->onBrowse  = [this] { showBrowser (! browser->isVisible()); };
-    header->onTorch   = [this] { setTorch (! proc.torchOn.load()); };
-    header->onKeys    = [this] { setQwertyKeys (! qwertyEnabled); };
+    header->onBrowse   = [this] { showBrowser (! browser->isVisible()); };
+    header->onTorch    = [this] { setTorch (! proc.torchOn.load()); };
+    header->onKeys     = [this] { setQwertyKeys (! qwertyEnabled); };
+    header->onSettings = [this] { openSettingsMenu(); };
 
     heldKeyNotes.fill (-1);
     qwertyEnabled = proc.isStandaloneApp();
@@ -35,11 +36,11 @@ VesselEditor::VesselEditor (VesselProcessor& p)
 
     canvas.addAndMakeVisible (torch);   // always on top of every page, the browser included
     torch.setOn (proc.torchOn.load());
+    canvas.addChildComponent (infoPopup);
+    infoPopup.setEnabled (vessel::ui::loadHoverInfoPref());
 
     spine->onSelect = [this] (int s) { showStage (s); };
     showStage (0);
-
-    tooltips = std::make_unique<juce::TooltipWindow> (this, 900);
 
     gl.setRenderer (&backdrop);
     gl.setComponentPaintingEnabled (true);
@@ -114,6 +115,126 @@ void VesselEditor::setTorch (bool on)
     proc.torchOn = on;
     torch.setOn (on);
     header->repaint();
+}
+
+void VesselEditor::setHoverInfoEnabled (bool on)
+{
+    infoPopup.setEnabled (on);
+    vessel::ui::saveHoverInfoPref (on);
+}
+
+void VesselEditor::openSettingsMenu()
+{
+    infoPopup.hideNow();
+    header->setSettingsOpen (true);
+
+    juce::PopupMenu m;
+    m.setLookAndFeel (&laf);
+    m.addSectionHeader ("Settings");
+    m.addItem (1, "Hover Info Popups", true, infoPopup.isInfoEnabled());
+    m.addSeparator();
+    m.addItem (2, "Computer Keyboard Piano (KEYS)", true, qwertyEnabled);
+    m.addItem (3, "Lights Out Mode", true, proc.torchOn.load());
+    m.addSeparator();
+    m.addItem (4, "Reset Window Size");
+
+    const auto screenArea = header->localAreaToGlobal (header->settingsArea());
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetScreenArea (screenArea),
+                     [safe = juce::Component::SafePointer<VesselEditor> (this)] (int choice)
+    {
+        if (safe == nullptr) return;
+        safe->header->setSettingsOpen (false);
+        if (choice == 1)      safe->setHoverInfoEnabled (! safe->infoPopup.isInfoEnabled());
+        else if (choice == 2) safe->setQwertyKeys (! safe->qwertyEnabled);
+        else if (choice == 3) safe->setTorch (! safe->proc.torchOn.load());
+        else if (choice == 4) safe->setSize (kDefaultWidth, kDefaultHeight);
+    });
+}
+
+void VesselEditor::updateHoverInfo()
+{
+    if (! infoPopup.isInfoEnabled())
+    {
+        infoPopup.hideNow();
+        return;
+    }
+
+    const bool suppress = ! isShowing()
+        || juce::ModifierKeys::getCurrentModifiersRealtime().isAnyMouseButtonDown()
+        || juce::ModalComponentManager::getInstance()->getNumModalComponents() > 0
+        || isDragAndDropActive()
+        || textEditorHasFocus();
+
+    if (suppress)
+    {
+        infoPopup.hideNow();
+        return;
+    }
+
+    const auto& mouse = juce::Desktop::getInstance().getMainMouseSource();
+    auto* under = mouse.getComponentUnderMouse();
+    if (under == nullptr || (under != this && ! isParentOf (under)))
+    {
+        infoPopup.hideNow();
+        return;
+    }
+
+    const auto screenPos = mouse.getScreenPosition().roundToInt();
+    const auto canvasPos = canvas.getLocalPoint (nullptr, screenPos);
+    if (! canvas.getLocalBounds().contains (canvasPos))
+    {
+        infoPopup.hideNow();
+        return;
+    }
+
+    if (browser->isVisible() && browser->getBounds().contains (canvasPos))
+    {
+        infoPopup.hideNow();
+        return;
+    }
+
+    // Walk down visible children under canvasPos, skipping overlay components (torch, infoPopup)
+    juce::Component* deepest = nullptr;
+    juce::Component* cur = &canvas;
+    juce::Point<int> pt = canvasPos;
+    while (cur != nullptr)
+    {
+        juce::Component* next = nullptr;
+        for (int i = cur->getNumChildComponents() - 1; i >= 0; --i)
+        {
+            auto* ch = cur->getChildComponent (i);
+            if (ch == nullptr || ! ch->isVisible() || ch == &torch || ch == &infoPopup)
+                continue;
+            if (ch->getBounds().contains (pt))
+            {
+                next = ch;
+                break;
+            }
+        }
+        if (next == nullptr) break;
+        pt = next->getLocalPoint (cur, pt);
+        deepest = next;
+        cur = next;
+    }
+
+    HoverInfo resolved;
+    for (juce::Component* c = deepest; c != nullptr && c != &canvas; c = c->getParentComponent())
+    {
+        if (auto* src = dynamic_cast<const HoverInfoSource*> (c))
+        {
+            resolved = src->hoverInfoAt (c->getLocalPoint (&canvas, canvasPos));
+            if (! resolved.isEmpty()) break;
+        }
+        if (c->getProperties().contains ("infoTitle"))
+        {
+            resolved = { c->getProperties()["infoTitle"].toString(),
+                         c->getProperties()["infoBody"].toString(),
+                         c->getProperties()["infoHint"].toString() };
+            if (! resolved.isEmpty()) break;
+        }
+    }
+
+    infoPopup.updateHover (resolved, canvasPos, canvas.getLocalBounds(), false);
 }
 
 namespace
@@ -291,9 +412,10 @@ void VesselEditor::timerCallback()
     for (auto* s : registry.sliders)
         s->setModulation (t.modOffset[(size_t) s->pid].load (std::memory_order_relaxed));
 
-    header->repaint (header->getWidth() - 480, 0, 480, header->getHeight());
+    header->repaint (header->getWidth() - 520, 0, 520, header->getHeight());
     spine->repaint (0, 0, spine->getWidth(), Spine::kTop + 5 * Spine::kStageH);
     pages[(size_t) stage]->refresh();
     rail->refresh();
     mod->refresh();
+    updateHoverInfo();
 }
