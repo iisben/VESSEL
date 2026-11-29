@@ -2,33 +2,39 @@
 
 [![Latest Release](https://img.shields.io/github/v/release/iisben/VESSEL?color=8b5cf6&label=Latest%20Release)](https://github.com/iisben/VESSEL/releases/latest)
 
-[**Download Latest Release (macOS Universal · Windows x64 · Linux x86_64)**](https://github.com/iisben/VESSEL/releases/latest) · [**All Releases**](https://github.com/iisben/VESSEL/releases)
+[**Download Latest Release — v2.0.5 (macOS Universal · Windows x64 · Linux x86_64)**](https://github.com/iisben/VESSEL/releases/latest) · [**All Releases**](https://github.com/iisben/VESSEL/releases)
 
-## What's New in v2.0.5
+**A dark 5-stage synthesizer and effects rack built for cinematic scores, trailers, IDM, witch house, and heavy modern bass design.** You start with a phase-locked dual sub, wavetables, FM, drone, noise, and granular textures, then sculpt the signal through five dedicated stages — **Source → Ruin → Shape → Space → Pressure** — ending in a tight mono low end and true-peak ceiling so every patch comes out mix-ready. It runs as a VST3, AU (macOS), or standalone app.
 
-- **Smoother Dust & Master Output Resonant Filter:** Tamed high-frequency crackle spikes, resonant ring snaps, and hiss fizz in `Dust` (`NoiseInjector`), and added a zero-latency 64-bit TPT ZDF **Master Output Resonant Filter** (`Out Cut` & `Out Res` right on the Master Rail, also routable from LFOs/Macros/XY) for instant analog de-harshing and warm resonant master sweeps across the entire synth and FX chain.
-- **Standalone MIDI, Zero-Mic Launch & Computer Keyboard Piano:** Standalone builds (macOS, Windows, Linux) auto-detect and auto-enable all connected & hot-plugged MIDI keyboards, launch with audio input disabled (`0 in / 2 out`), and include a built-in **QWERTY Computer Keyboard Piano** (`KEYS C3` pill in the header).
-- **Hardened Host Compliance & Real-Time Reliability:** Passes `pluginval` strictness level 10 on both VST3 & AU, `auval -strict` with zero warnings, Steinberg VST 3.8.1 `validator` (`537/537`), and zero-violation LLVM RTSan / ASan / UBSan / TSan verification.
-- **DSP Polish Across All 116 Presets:** Instant idle model switching in the physical-model `Resonator` so the very first strike after switching presets rings at full strength, plus 64-bit 10 Hz Butterworth DC-hygiene filtering after `BitCrusher` and post-clipper `OutputStage` (pre-true-peak ceiling) for clean sub-`-80 dBFS` DC across every factory preset.
-- **Boutique Analog Realism DSP Suite:** Nonlinear coupled 64-bit ZDF ladder & dual-diode Sallen-Key filters, stateful magnetic hysteresis & iron transformer saturation (`RuinCore`), two-stage CdS vactrol low-pass gate & audio-rate feedback, polyphonic power-rail sag & 4–8 stage all-pass phase dispersion, and a clock-rate-modulated BBD analog chorus (Modes I/II/Ensemble) with NE570 compander dynamics, dark 6–10 kHz anti-imaging filtering, and sub-120 Hz phase-coherent bass preservation.
-- **Core DSP Engine Upgrade:** Band-limited 3-mip/octave Hermite wavetables, through-zero FM, 2nd-order anti-aliased saturation (ADAA2), linear-phase oversampling with host PDC, click-free modulation and envelopes, and 16-voice SIMD optimization.
-- **More Sounds & Control:** 20 new flagship presets (116 total), MPE & polyphonic aftertouch support, MIDI Learn, A/B compare, and Undo/Redo.
-- **Readable Default Size & Reactive UI:** Enlarged `1388×873` default UI size with sharpened high-contrast typography, header version badge, subtle 3D sculpted knobs, brighter neon-purple accents, and transparent obsidian ferrofluid + crystalline plexus OpenGL backdrop.
-- **Linux Support:** Native Linux x86_64 VST3 and Standalone builds added alongside macOS Universal and Windows x64.
+![VESSEL — I · Source stage with reactive backdrop and 3D knobs](docs/images/stage0_fm.png)
 
----
+## Cinematic Preset Demos
 
-## About VESSEL
+Five raw single-instance renders straight out of VESSEL (48 kHz, no external FX or layering — click the speaker icon in any player to unmute):
 
-VESSEL is a dark 5-stage synthesizer and effects rack built for cinematic scores, trailers, IDM, witch house, and heavy modern bass design.
+### 1. Leviathan Braam — *Trailer Braam*
 
-You start with a phase-locked dual sub, wavetables, FM, drone, noise, and granular textures, then sculpt the signal through five dedicated stages — **Source → Ruin → Shape → Space → Pressure** — ending in a tight mono low end and true-peak ceiling so every patch comes out mix-ready.
+https://github.com/user-attachments/assets/13f3a62b-9d75-4c62-b0f7-decfd5a4b9a6
+
+### 2. Titan Horn — *Cinematic Brass*
+
+https://github.com/user-attachments/assets/f78396d7-5f12-4244-a275-57bb8f9d1e2b
+
+### 3. War Taiko — *Trailer Percussion*
+
+https://github.com/user-attachments/assets/3435c216-ee33-42ca-9bee-d8499a7918c6
+
+### 4. Choir of Ash — *Dark Choir Pad*
+
+https://github.com/user-attachments/assets/020aba28-49af-4a02-9fdf-6d9cb702a902
+
+### 5. Monument — *Anthem Pad*
+
+https://github.com/user-attachments/assets/5147929c-6baf-45ee-9b01-439ebcf830f9
 
 ---
 
 ## Modules & Interface
-
-![VESSEL — I · Source stage with reactive backdrop and 3D knobs](docs/images/stage0_fm.png)
 
 | II · Ruin (Tilt, Tube, Bias, Crush, VHS, Motor) | III · Shape (Ladders, Follower, Unmask, Vox, Resonator) |
 |---|---|
@@ -99,3 +105,17 @@ To build natively from source on Ubuntu/Debian:
 ```bash
 ./scripts/build_linux.sh --install
 ```
+
+---
+
+## What's New in v2.0.5
+
+- **Smoother Dust & Master Output Resonant Filter:** Tamed high-frequency crackle spikes, resonant ring snaps, and hiss fizz in `Dust` (`NoiseInjector`), and added a zero-latency 64-bit TPT ZDF **Master Output Resonant Filter** (`Out Cut` & `Out Res` right on the Master Rail, also routable from LFOs/Macros/XY) for instant analog de-harshing and warm resonant master sweeps across the entire synth and FX chain.
+- **Standalone MIDI, Zero-Mic Launch & Computer Keyboard Piano:** Standalone builds (macOS, Windows, Linux) auto-detect and auto-enable all connected & hot-plugged MIDI keyboards, launch with audio input disabled (`0 in / 2 out`), and include a built-in **QWERTY Computer Keyboard Piano** (`KEYS C3` pill in the header).
+- **Hardened Host Compliance & Real-Time Reliability:** Passes `pluginval` strictness level 10 on both VST3 & AU, `auval -strict` with zero warnings, Steinberg VST 3.8.1 `validator` (`537/537`), and zero-violation LLVM RTSan / ASan / UBSan / TSan verification.
+- **DSP Polish Across All 116 Presets:** Instant idle model switching in the physical-model `Resonator` so the very first strike after switching presets rings at full strength, plus 64-bit 10 Hz Butterworth DC-hygiene filtering after `BitCrusher` and post-clipper `OutputStage` (pre-true-peak ceiling) for clean sub-`-80 dBFS` DC across every factory preset.
+- **Boutique Analog Realism DSP Suite:** Nonlinear coupled 64-bit ZDF ladder & dual-diode Sallen-Key filters, stateful magnetic hysteresis & iron transformer saturation (`RuinCore`), two-stage CdS vactrol low-pass gate & audio-rate feedback, polyphonic power-rail sag & 4–8 stage all-pass phase dispersion, and a clock-rate-modulated BBD analog chorus (Modes I/II/Ensemble) with NE570 compander dynamics, dark 6–10 kHz anti-imaging filtering, and sub-120 Hz phase-coherent bass preservation.
+- **Core DSP Engine Upgrade:** Band-limited 3-mip/octave Hermite wavetables, through-zero FM, 2nd-order anti-aliased saturation (ADAA2), linear-phase oversampling with host PDC, click-free modulation and envelopes, and 16-voice SIMD optimization.
+- **More Sounds & Control:** 20 new flagship presets (116 total), MPE & polyphonic aftertouch support, MIDI Learn, A/B compare, and Undo/Redo.
+- **Readable Default Size & Reactive UI:** Enlarged `1388×873` default UI size with sharpened high-contrast typography, header version badge, subtle 3D sculpted knobs, brighter neon-purple accents, and transparent obsidian ferrofluid + crystalline plexus OpenGL backdrop.
+- **Linux Support:** Native Linux x86_64 VST3 and Standalone builds added alongside macOS Universal and Windows x64.
