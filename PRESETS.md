@@ -1,18 +1,18 @@
 # VESSEL factory bank
 
-96 presets by iisben, generated from `Presets/FactoryBank.xml`. Every number in the QA columns is measured by `VesselCheck check`.
+96 presets by iisben, generated from `Presets/FactoryBank.xml`. Every number in the QA columns is measured by `VesselCheck check`; `tools/presets_md.py` refreshes them.
 
-- **Loudness** is BS.1770-4 integrated, target −16 LUFS.
+- **Loudness** is BS.1770-4 integrated, target −16 LUFS. 25 of the 96 are within 1 dB of it; the others are mostly quieter (mean −18.9).
 - **TP** is true peak in dBTP at the audition velocity. **Stress TP** is with velocity, mod wheel and aftertouch all at maximum.
-- **Vel / MW / AT** are how far each source moves the timbre, in dB of level-normalised 1/3-octave spectrum (shape, movement or frame-to-frame flux). The pass mark is 1 dB.
+- **Vel / MW / AT** are how far each source moves the timbre, in dB of level-normalised 1/3-octave spectrum (shape, movement or frame-to-frame flux). The pass mark is 1 dB (missed by the wheel on Warship Bloom, and just missed by pressure on Gravity Well and Frozen Planet).
 - Amounts are the share of the destination's full range that the source sweeps at maximum.
-- **Macros** are listed after each description in knob order: 1 tone, 2 motion, 3 dirt, 4 weight, 5 signature, 6 texture, 7 space, 8 transform. Each one changes the timbre by at least 1 dB and is loudness-matched.
+- **Macros** are listed after each description in knob order: 1 tone, 2 motion, 3 dirt, 4 weight, 5 signature, 6 texture, 7 space, 8 transform. Each one changes the timbre by at least 1 dB and is loudness-matched, except at least one macro on Pressure Floor, Iron Lung, Ghost Reese, Cold Cathedral, Skin Ritual and Abyssal Drop (timbre) and Razor Wire (level).
 
 ## Init
 
 | Preset | Character | Velocity → | Mod wheel → | Aftertouch → | LUFS | TP | Stress TP | Vel / MW / AT dB |
 |---|---|---|---|---|---|---|---|---|
-| **Init Vessel** | Clean, Static | Ladder A Cutoff +20%, Sub Weight +20% | WT Morph +30% | Ladder A Res +25% | −16.0 | −4.6 | −3.2 | 2.4 / 3.3 / 1.2 |
+| **Init Vessel** | Clean, Static | Ladder A Cutoff +20%, Sub Weight +20% | WT Morph +30% | Ladder A Res +25% | −19.6 | −10.0 | −9.0 | 3.1 / 2.9 / 1.3 |
 
 - **Init Vessel**: The engine's defaults: sub stack, saw-ish table through the ladders, a little drone, dust and tape. Expression lightly routed so every patch starts playable. *Macros: Tone · Motion · Drive · Weight · Morph · Dust · Space · Bloom.*
 
@@ -20,14 +20,14 @@
 
 | Preset | Character | Velocity → | Mod wheel → | Aftertouch → | LUFS | TP | Stress TP | Vel / MW / AT dB |
 |---|---|---|---|---|---|---|---|---|
-| **Undertow** | Dark, Mono, Heavy | Ladder A Cutoff +25%, Sub Weight +30% | Tube Drive +45% | Ladder A Res +35% | −16.0 | −5.7 | −4.1 | 3.1 / 6.7 / 4.4 |
-| **Pressure Floor** | Clean, Mono, Heavy | Sub Weight +40%, Sub 1 Shape +15% | Tube Drive +50% | Sub 2 Level +45% | −16.0 | −8.5 | −5.4 | 3.0 / 7.2 / 2.8 |
-| **Iron Lung** | Dirty, Mono, Aggressive | Tube Drive +30%, Sub 1 Shape +25% | Tube Drive +45%, Bias Sag +50% | Post Tilt +40% | −16.0 | −5.3 | −6.1 | 5.0 / 2.7 / 3.2 |
-| **Black Tar** | Dark, Warm, Heavy | Ladder Env Amt +30%, Ladder A Cutoff +15% | WT Morph +35% | Drone Level +50% | −16.0 | −3.4 | −2.5 | 1.7 / 3.8 / 2.4 |
-| **Low Prayer** | Soft, Warm, Vocal | Vowel +30%, Ladder A Cutoff +15% | WT Level +50% | Formant Shift +30%, Formant Res +30% | −16.0 | −1.0 | −1.0 | 2.3 / 6.2 / 3.2 |
-| **Tremor** | Pulsing, Dark, Mono | Sub Weight +30%, Drone Tone +20% | WT Level +50% | Tube Drive +50% | −15.9 | −3.3 | −1.0 | 2.3 / 1.9 / 7.3 |
-| **Tape Sub Drop** | Tape, Lo-Fi, Mono | Start Time −30%, Ladder A Cutoff +20% | Tube Drive +40%, Wow +50% | Sub Weight +40% | −16.0 | −1.4 | −1.0 | 1.4 / 3.6 / 2.1 |
-| **Reese Undercurrent** | Detuned, Dark, Heavy | Ladder B Cutoff +25%, Ladder Drive +30% | Ladder A Cutoff +30%, WT Drift +50% | MB Depth +50% | −15.9 | −1.5 | −1.0 | 1.4 / 3.7 / 3.3 |
+| **Undertow** | Dark, Mono, Heavy | Ladder A Cutoff +25%, Sub Weight +30% | Tube Drive +45% | Ladder A Res +35% | −16.9 | −3.8 | −1.7 | 3.6 / 6.8 / 1.2 |
+| **Pressure Floor** | Clean, Mono, Heavy | Sub Weight +40%, Sub 1 Shape +15% | Tube Drive +50% | Sub 2 Level +45% | −16.5 | −7.3 | −4.3 | 3.1 / 7.6 / 2.5 |
+| **Iron Lung** | Dirty, Mono, Aggressive | Tube Drive +30%, Sub 1 Shape +25% | Tube Drive +45%, Bias Sag +50% | Post Tilt +40% | −15.5 | −3.6 | −3.8 | 5.4 / 3.3 / 3.6 |
+| **Black Tar** | Dark, Warm, Heavy | Ladder Env Amt +30%, Ladder A Cutoff +15% | WT Morph +35% | Drone Level +50% | −18.5 | −3.5 | −1.5 | 1.2 / 2.2 / 2.6 |
+| **Low Prayer** | Soft, Warm, Vocal | Vowel +30%, Ladder A Cutoff +15% | WT Level +50% | Formant Shift +30%, Formant Res +30% | −20.6 | −5.1 | −3.4 | 2.5 / 6.0 / 3.4 |
+| **Tremor** | Pulsing, Dark, Mono | Sub Weight +30%, Drone Tone +20% | WT Level +50% | Tube Drive +50% | −16.4 | −1.7 | −1.0 | 3.1 / 2.5 / 7.6 |
+| **Tape Sub Drop** | Tape, Lo-Fi, Mono | Start Time −30%, Ladder A Cutoff +20% | Tube Drive +40%, Wow +50% | Sub Weight +40% | −16.8 | −2.2 | −1.0 | 1.1 / 5.6 / 1.9 |
+| **Reese Undercurrent** | Detuned, Dark, Heavy | Ladder B Cutoff +25%, Ladder Drive +30% | Ladder A Cutoff +30%, WT Drift +50% | MB Depth +50% | −16.8 | −1.0 | −1.0 | 2.0 / 3.8 / 3.2 |
 
 - **Undertow**: A legato sub stack under a warm analog ladder saw that stays closed until you dig in, its cutoff wandering on its own. Velocity opens the ladder and thickens the sub; the wheel leans on the tube; pressure lifts resonance. *Macros: Harmonics · Throb · Heat · Depth · Scan · Tape · Room · Undertow.*
 - **Pressure Floor**: A pure, played-pitch sine sub with a 909-style knock on every attack and a long tail. Harder hits add harmonic weight and length; the wheel drives the tube; pressure adds the octave below. *Macros: Harmonics · Throb · Heat · Depth · Knock · Tape · Room · Earthquake.*
@@ -42,16 +42,16 @@
 
 | Preset | Character | Velocity → | Mod wheel → | Aftertouch → | LUFS | TP | Stress TP | Vel / MW / AT dB |
 |---|---|---|---|---|---|---|---|---|
-| **Grinder** | Aggressive, Dirty, Mono | Ladder Env Amt +35%, Tube Drive +20% | Crush Mix +50% | Ladder A Res +30% | −16.0 | −2.3 | −1.6 | 2.1 / 4.3 / 2.5 |
-| **Wet Concrete** | Dark, Metallic, Mono | Ladder A Cutoff +30%, Sub Weight +20% | Space Mix +50% | WT Morph −40% | −16.0 | −1.0 | −2.2 | 6.8 / 4.7 / 4.6 |
-| **Hollow Pulse** | Hollow, Pulsing, Mono | WT Pulse Width +25%, Ladder A Cutoff +15% | Ladder A Res +40% | Ladder A Cutoff +35%, WT PWM Depth +35% | −16.0 | −2.6 | −1.0 | 1.4 / 2.3 / 1.6 |
-| **Vinyl Slab** | Lo-Fi, Warm, Noisy | Ladder A Cutoff +30%, Sub Weight +20% | Crackle +50% | Sample Rate −40% | −16.0 | −3.6 | −2.3 | 2.7 / 2.6 / 5.5 |
-| **Gutter Wobble** | Pulsing, Dirty, Aggressive | Ladder Drive +40%, Ladder A Cutoff +15% | Ladder A Res +30%, LFO 1 Warp +60% | Formant Mix +50% | −15.9 | −1.0 | −1.3 | 5.3 / 6.4 / 5.8 |
-| **Ghost Reese** | Detuned, Cold, Wide | Ladder A Cutoff +20%, WT Drift +20% | Ladder A Cutoff +35%, Ladder B Cutoff +35% | Ladder A Res +40%, Flutter +50% | −16.0 | −1.7 | −1.0 | 1.3 / 2.0 / 2.6 |
-| **Static Bite** | Glitch, Lo-Fi, Mono | Ladder A Cutoff +30%, Ladder Env Amt +20% | Tube Drive +45%, Bit Depth −25% | Sample Rate −35% | −16.0 | −1.0 | −1.0 | 1.3 / 2.4 / 1.5 |
-| **Velvet Mud** | Warm, Soft, Dark | Follower Depth +40%, Ladder A Cutoff +30% | Follower Base +30%, WT Morph +15% | Follower Res +50%, Ladder Drive +40% | −16.0 | −2.4 | −1.0 | 4.0 / 1.4 / 1.8 |
-| **Skin Ritual** (resonator: Membrane) | Heavy, Dark, Haunted | Res Brightness +40%, Res Strike +25% | Tube Drive +45%, Res Decay +40% | Post Tilt +35%, Res Stiffness +45% | −16.0 | −1.0 | −1.0 | 4.2 / 24.0 / 3.0 |
-| **Feedback Hydra** | Aggressive, Dirty, Heavy | FM Env +40%, Ladder Env Amt +20% | FM Index +35%, Ladder A Cutoff +20% | FM Feedback +45%, Tube Drive +30% | −16.1 | −1.0 | −1.0 | 2.2 / 4.2 / 5.0 |
+| **Grinder** | Aggressive, Dirty, Mono | Ladder Env Amt +35%, Tube Drive +20% | Crush Mix +50% | Ladder A Res +30% | −16.2 | −2.9 | −1.9 | 3.4 / 1.4 / 2.1 |
+| **Wet Concrete** | Dark, Metallic, Mono | Ladder A Cutoff +30%, Sub Weight +20% | Space Mix +50% | WT Morph −40% | −17.9 | −1.0 | −1.9 | 5.6 / 4.8 / 6.4 |
+| **Hollow Pulse** | Hollow, Pulsing, Mono | WT Pulse Width +25%, Ladder A Cutoff +15% | Ladder A Res +40% | Ladder A Cutoff +35%, WT PWM Depth +35% | −16.9 | −1.7 | −1.0 | 1.9 / 1.5 / 1.7 |
+| **Vinyl Slab** | Lo-Fi, Warm, Noisy | Ladder A Cutoff +30%, Sub Weight +20% | Crackle +50% | Sample Rate −40% | −17.2 | −3.0 | −1.7 | 1.5 / 3.2 / 6.1 |
+| **Gutter Wobble** | Pulsing, Dirty, Aggressive | Ladder Drive +40%, Ladder A Cutoff +15% | Ladder A Res +30%, LFO 1 Warp +60% | Formant Mix +50% | −17.6 | −1.9 | −1.8 | 6.1 / 3.9 / 5.8 |
+| **Ghost Reese** | Detuned, Cold, Wide | Ladder A Cutoff +20%, WT Drift +20% | Ladder A Cutoff +35%, Ladder B Cutoff +35% | Ladder A Res +40%, Flutter +50% | −17.7 | −2.5 | −1.3 | 2.3 / 2.8 / 1.9 |
+| **Static Bite** | Glitch, Lo-Fi, Mono | Ladder A Cutoff +30%, Ladder Env Amt +20% | Tube Drive +45%, Bit Depth −25% | Sample Rate −35% | −18.9 | −2.2 | −1.0 | 3.1 / 1.5 / 1.4 |
+| **Velvet Mud** | Warm, Soft, Dark | Follower Depth +40%, Ladder A Cutoff +30% | Follower Base +30%, WT Morph +15% | Follower Res +50%, Ladder Drive +85% | −16.3 | −1.8 | −1.0 | 5.1 / 1.8 / 1.8 |
+| **Skin Ritual** (resonator: Membrane) | Heavy, Dark, Haunted | Res Brightness +40%, Res Strike +25% | Tube Drive +45%, Res Decay +40% | Post Tilt +35%, Res Stiffness +45% | −18.5 | −2.4 | −1.3 | 4.0 / 24.0 / 3.5 |
+| **Feedback Hydra** | Aggressive, Dirty, Heavy | FM Env +40%, Ladder Env Amt +20% | FM Index +35%, Ladder A Cutoff +20% | FM Feedback +45%, Tube Drive +30% | −17.9 | −2.4 | −1.0 | 4.1 / 6.0 / 4.1 |
 
 - **Grinder**: A roaring growl table into a pentode, half-crushed, with a snappy resonant envelope. Velocity widens the envelope and drive; the wheel crushes harder; pressure adds resonance. *Macros: Growl · Motion · Grit · Weight · Roar · Dust · Width · Meat Grinder.*
 - **Wet Concrete**: Grit table resonating in a concrete pipe. Velocity opens the ladder; the wheel floods the pipe; pressure pulls the table back toward the vox frame. *Macros: Growl · Motion · Grit · Weight · Pipe · Dust · Width · Flood.*
@@ -68,15 +68,15 @@
 
 | Preset | Character | Velocity → | Mod wheel → | Aftertouch → | LUFS | TP | Stress TP | Vel / MW / AT dB |
 |---|---|---|---|---|---|---|---|---|
-| **Concrete Hymn** | Dark, Evolving, Wide | Ladder A Cutoff +25%, WT Morph +15% | Space Mix +40% | Post Tilt +35%, Drone Motion +50% | −16.0 | −4.0 | −6.3 | 3.7 / 1.6 / 3.2 |
-| **Liminal Freeze** | Huge, Airy, Static | WT Morph +30%, Ladder A Cutoff +15% | Hole Damping −40%, Hole Decay +40% | Z Depth +50% | −16.0 | −3.7 | −1.3 | 5.1 / 1.2 / 2.0 |
-| **Broken VHS Choir** | Vocal, Tape, Haunted | Formant Shift +30%, Ladder A Cutoff +15% | Tube Drive +45%, Wow +40% | Post Tilt +35%, Formant Res +30% | −16.0 | −6.0 | −2.5 | 5.4 / 3.0 / 2.3 |
-| **Cold Cathedral** | Cold, Bright, Wide | Ladder A Cutoff +20%, WT Pulse Width +15% | Exciter Amount +50% | Ladder A Res +45%, WT PWM Depth +40% | −16.1 | −3.0 | −2.5 | 1.8 / 2.1 / 1.5 |
-| **Ash Garden** | Warm, Evolving, Soft | Ladder A Cutoff +20%, WT Morph +15% | Grain Mix +50% | Grain Pitch +25%, Grain Spray +50% | −16.0 | −4.8 | −2.9 | 3.4 / 3.9 / 3.4 |
-| **Sodium Lights** | Detuned, Wide, Lo-Fi | Crush Mix +30%, Ladder A Cutoff +20% | Ladder A Cutoff +30%, WT Drift +40% | Tube Drive +45%, Haas Width +50% | −16.0 | −4.5 | −1.0 | 3.1 / 2.9 / 3.6 |
-| **Requiem Machine** | Haunted, Metallic, Dark | WT Morph −30%, Ladder A Cutoff +20% | Space Mix +40%, Drone Tone +40% | Formant Shift +40% | −16.1 | −6.0 | −5.6 | 7.6 / 7.5 / 2.7 |
-| **Mourning Glass** | Cold, Airy, Intimate | Exciter Amount +40%, Ladder A Cutoff +20% | WT Morph +30% | Tube Drive +45%, Hole Mix +30% | −16.0 | −4.6 | −1.0 | 3.8 / 3.9 / 4.6 |
-| **Cathedral Wire** (resonator: String) | Evolving, Metallic, Wide, Haunted | Res Brightness +35%, Res Input +30% | Post Tilt +35%, Res Stiffness +50% | Tube Drive +45%, Res Position +30% | −16.0 | −3.6 | −1.0 | 1.6 / 2.8 / 4.6 |
+| **Concrete Hymn** | Dark, Evolving, Wide | Ladder A Cutoff +25%, WT Morph +15% | Space Mix +40% | Post Tilt +35%, Drone Motion +50% | −17.6 | −5.2 | −9.9 | 2.2 / 1.9 / 4.2 |
+| **Liminal Freeze** | Huge, Airy, Static | WT Morph +30%, Ladder A Cutoff +15% | Hole Damping −40%, Hole Decay +40% | Z Depth +50% | −18.5 | −7.8 | −5.5 | 3.5 / 1.4 / 2.1 |
+| **Broken VHS Choir** | Vocal, Tape, Haunted | Formant Shift +30%, Ladder A Cutoff +15% | Tube Drive +45%, Wow +40% | Post Tilt +35%, Formant Res +30% | −19.4 | −9.0 | −1.7 | 5.4 / 2.5 / 2.5 |
+| **Cold Cathedral** | Cold, Bright, Wide | Ladder A Cutoff +20%, WT Pulse Width +15% | Exciter Amount +50% | Ladder A Res +45%, WT PWM Depth +40% | −19.9 | −9.1 | −8.3 | 2.0 / 2.0 / 1.4 |
+| **Ash Garden** | Warm, Evolving, Soft | Ladder A Cutoff +20%, WT Morph +15% | Grain Mix +50% | Grain Pitch +25%, Grain Spray +50% | −19.8 | −9.2 | −6.3 | 4.8 / 3.6 / 2.8 |
+| **Sodium Lights** | Detuned, Wide, Lo-Fi | Crush Mix +30%, Ladder A Cutoff +20% | Ladder A Cutoff +30%, WT Drift +40% | Tube Drive +45%, Haas Width +50% | −19.5 | −7.8 | −1.0 | 2.1 / 1.3 / 3.0 |
+| **Requiem Machine** | Haunted, Metallic, Dark | WT Morph −30%, Ladder A Cutoff +20% | Space Mix +40%, Drone Tone +40% | Formant Shift +40% | −18.2 | −7.7 | −6.9 | 6.5 / 7.8 / 2.7 |
+| **Mourning Glass** | Cold, Airy, Intimate | Exciter Amount +40%, Ladder A Cutoff +20% | WT Morph +30% | Tube Drive +45%, Hole Mix +30% | −21.1 | −10.6 | −1.9 | 4.2 / 4.1 / 3.4 |
+| **Cathedral Wire** (resonator: String) | Evolving, Metallic, Wide, Haunted | Res Brightness +35%, Res Input +30% | Post Tilt +35%, Res Stiffness +50% | Tube Drive +45%, Res Position +30% | −18.9 | −8.6 | −1.4 | 4.3 / 3.2 / 4.0 |
 
 - **Concrete Hymn**: A slow sung 'ah' and a drone inside a concrete pipe and a long black hole, cello-bodied. Velocity opens the ladder; the wheel floods the pipe; pressure tilts it bright and stirs the drone. *Macros: Bloom · Drift · Warmth · Depth · Choir · Haze · Space · Requiem.*
 - **Liminal Freeze**: A 42-second black hole holding a cloudy, slowly morphing table and a held drone; the tape winds down when you let go. Velocity morphs the table; the wheel brightens and lengthens the hole; pressure pulls it forward. *Macros: Bloom · Drift · Warmth · Depth · Morph · Haze · Space · Frozen Time.*
@@ -92,12 +92,12 @@
 
 | Preset | Character | Velocity → | Mod wheel → | Aftertouch → | LUFS | TP | Stress TP | Vel / MW / AT dB |
 |---|---|---|---|---|---|---|---|---|
-| **Black Infinity** | Huge, Static, Dark | Drone Tone +30%, Ladder A Cutoff +15% | Post Tilt +35%, Drone Spread +50% | Tube Drive +50%, Hole Motion +50% | −16.0 | −5.1 | −1.0 | 4.7 / 3.0 / 5.1 |
-| **Transformer Hum** | Noisy, Lo-Fi, Static | Hum +30%, Drone Tone +20% | Drone Tone +45%, Tape Hiss +30% | Tube Drive +45%, Bias Sag +40% | −15.9 | −5.1 | −3.6 | 1.7 / 2.5 / 2.9 |
-| **Sunken Bell** | Metallic, Haunted, Evolving | Drone Tone +40%, WT Morph −20% | Space Mix +40% | Vowel +50% | −16.0 | −4.7 | −3.1 | 3.8 / 10.1 / 1.4 |
-| **Pressure Ritual** | Pulsing, Dark, Heavy | Drone Tone +30%, Duck Depth +30% | Tube Drive +45%, Drone Motion +50% | Post Tilt +35%, Drone Level +30% | −15.9 | −4.4 | −1.8 | 2.7 / 4.2 / 3.7 |
-| **Static Prayer** | Vocal, Evolving, Wide | Formant Shift +30%, Drone Tone +20% | Post Tilt +35%, Formant Res +40% | Tube Drive +45%, Drone Spread +40% | −16.0 | −4.6 | −1.0 | 5.0 / 2.3 / 3.9 |
-| **Lake of Dust** | Noisy, Airy, Lo-Fi | Grain Pitch +25%, Grain Density +30% | Tube Drive +45%, Grain Size +40% | Post Tilt +35%, Tape Hiss +30% | −16.0 | −4.4 | −1.0 | 2.8 / 5.2 / 3.3 |
+| **Black Infinity** | Huge, Static, Dark | Drone Tone +30%, Ladder A Cutoff +15% | Post Tilt +35%, Drone Spread +50% | Tube Drive +50%, Hole Motion +50% | −19.7 | −8.2 | −1.8 | 5.2 / 3.4 / 3.4 |
+| **Transformer Hum** | Noisy, Lo-Fi, Static | Hum +30%, Drone Tone +20% | Drone Tone +45%, Tape Hiss +30% | Tube Drive +45%, Bias Sag +40% | −18.0 | −8.4 | −5.4 | 2.2 / 2.8 / 2.8 |
+| **Sunken Bell** | Metallic, Haunted, Evolving | Drone Tone +40%, WT Morph −20% | Space Mix +40% | Vowel +50% | −18.7 | −6.7 | −5.6 | 4.4 / 9.7 / 1.3 |
+| **Pressure Ritual** | Pulsing, Dark, Heavy | Drone Tone +30%, Duck Depth +30% | Tube Drive +45%, Drone Motion +50% | Post Tilt +35%, Drone Level +30% | −20.0 | −9.1 | −3.7 | 3.8 / 4.1 / 4.0 |
+| **Static Prayer** | Vocal, Evolving, Wide | Formant Shift +30%, Drone Tone +20% | Post Tilt +35%, Formant Res +40% | Tube Drive +45%, Drone Spread +40% | −18.6 | −5.9 | −1.0 | 5.5 / 2.6 / 4.0 |
+| **Lake of Dust** | Noisy, Airy, Lo-Fi | Grain Pitch +25%, Grain Density +30% | Tube Drive +45%, Grain Size +40% | Post Tilt +35%, Tape Hiss +30% | −20.1 | −10.6 | −2.9 | 2.8 / 4.6 / 4.0 |
 
 - **Black Infinity**: An infinite black hole holding a two-octave-down drone and a slowly turning spectral table. Velocity brightens the drone; the wheel tilts it bright and spreads the drone; pressure drives the tube and stirs the hole. *Macros: Glow · Churn · Heat · Abyss · Tone Wheel · Dust · Vastness · Infinity.*
 - **Transformer Hum**: 60 Hz transformer buzz, tape hiss and dust over a dark drone on a sagging supply. Velocity raises the hum; the wheel brightens the drone and the hiss; pressure drives the tube and sags harder. *Macros: Glow · Churn · Heat · Abyss · Hum · Dust · Vastness · Overload.*
@@ -110,14 +110,14 @@
 
 | Preset | Character | Velocity → | Mod wheel → | Aftertouch → | LUFS | TP | Stress TP | Vel / MW / AT dB |
 |---|---|---|---|---|---|---|---|---|
-| **Witch Static** | Glitch, Lo-Fi, Aggressive | Bit Depth −25%, Ladder A Cutoff +20% | Stutter Chance +50% | Vowel +40% | −16.1 | −5.0 | −2.9 | 7.7 / 1.5 / 3.0 |
-| **Sodium Lead** | Bright, Detuned, Wide | Ladder Env Amt +35%, Ladder A Cutoff +15% | Tube Drive +45%, Ladder A Res +35% | Post Tilt +35%, LFO 1 Rate +15% | −15.9 | −5.1 | −1.0 | 1.3 / 3.1 / 2.5 |
-| **Choir of Wires** | Vocal, Metallic, Haunted | Vowel +35%, Ladder A Cutoff +15% | WT Morph +25% | Formant Shift +30%, Formant Res +30% | −16.0 | −6.6 | −6.6 | 4.3 / 1.9 / 3.7 |
-| **Flesh Siren** | Aggressive, Dirty, Detuned | Tube Drive +30%, Ladder Env Amt +20% | WT Morph +30%, Ladder A Res +25% | WT Pulse Width +40% | −16.1 | −9.2 | −9.2 | 3.5 / 10.1 / 1.5 |
-| **Tape Ghost** | Tape, Soft, Haunted | Tape Age −30%, WT Morph +15% | Tube Drive +40%, Wow +50% | Ladder A Cutoff +30% | −16.0 | −9.6 | −4.2 | 2.8 / 5.0 / 1.3 |
-| **Neon Funeral** | Bright, Cold, Pulsing | Ladder A Cutoff +20%, Ladder Env Amt +20% | Tube Drive +45%, LFO 1 Warp +50% | Exciter Amount +50% | −16.1 | −7.2 | −1.5 | 9.0 / 3.7 / 2.4 |
-| **Hollow Reed** (resonator: Tube) | Hollow, Vocal, Airy | Res Brightness +35%, Res Input +30% | Tube Drive +45%, Res Input +40% | Res Brightness +40%, Tape Hiss +40% | −16.0 | −8.2 | −1.0 | 3.9 / 4.6 / 7.6 |
-| **Orbital Brass** | Huge, Warm, Bright | Ladder Env Amt +30%, FM Env +30% | FM Index +40%, Ladder A Cutoff +30% | FM Feedback +45%, Tube Drive +35% | −16.0 | −9.2 | −3.3 | 4.6 / 4.9 / 3.6 |
+| **Witch Static** | Glitch, Lo-Fi, Aggressive | Bit Depth −25%, Ladder A Cutoff +20% | Stutter Chance +50% | Vowel +40% | −17.4 | −6.8 | −3.8 | 8.5 / 12.5 / 3.3 |
+| **Sodium Lead** | Bright, Detuned, Wide | Ladder Env Amt +35%, Ladder A Cutoff +15% | Tube Drive +45%, Ladder A Res +35% | Post Tilt +35%, LFO 1 Rate +15% | −16.1 | −6.3 | −1.0 | 1.8 / 3.1 / 2.5 |
+| **Choir of Wires** | Vocal, Metallic, Haunted | Vowel +35%, Ladder A Cutoff +15% | WT Morph +25% | Formant Shift +30%, Formant Res +30% | −16.6 | −8.5 | −9.3 | 5.8 / 2.2 / 3.8 |
+| **Flesh Siren** | Aggressive, Dirty, Detuned | Tube Drive +30%, Ladder Env Amt +20% | WT Morph +30%, Ladder A Res +25% | WT Pulse Width +40% | −16.1 | −9.8 | −9.5 | 2.7 / 9.5 / 1.4 |
+| **Tape Ghost** | Tape, Soft, Haunted | Tape Age −30%, WT Morph +15% | Tube Drive +40%, Wow +50% | Ladder A Cutoff +30% | −16.0 | −9.9 | −4.4 | 2.5 / 5.9 / 2.4 |
+| **Neon Funeral** | Bright, Cold, Pulsing | Ladder A Cutoff +20%, Ladder Env Amt +20% | Tube Drive +45%, LFO 1 Warp +50% | Exciter Amount +50% | −17.8 | −10.1 | −2.7 | 9.2 / 4.5 / 2.5 |
+| **Hollow Reed** (resonator: Tube) | Hollow, Vocal, Airy | Res Brightness +35%, Res Input +30% | Tube Drive +45%, Res Input +40% | Res Brightness +40%, Tape Hiss +40% | −16.8 | −9.9 | −1.0 | 4.0 / 4.0 / 7.5 |
+| **Orbital Brass** | Huge, Warm, Bright | Ladder Env Amt +30%, FM Env +30% | FM Index +40%, Ladder A Cutoff +30% | FM Feedback +45%, Tube Drive +35% | −16.7 | −9.6 | −4.7 | 3.1 / 4.8 / 3.9 |
 
 - **Witch Static**: A crushed robot-voice lead with dust, an I-vowel and sixteenth stutters; a glitch LFO chews the ladder. Velocity drops bits; the wheel stutters more; pressure moves the vowel. *Macros: Bite · Vibe · Heat · Body · Vowel · Breath · Space · Hex.*
 - **Sodium Lead**: A legato vintage poly saw with PWM, a gentle vibrato and a little air. Velocity opens the envelope; the wheel drives the tube and adds resonance; pressure tilts it bright and speeds the vibrato. *Macros: Bite · Vibe · Heat · Body · Pulse Width · Breath · Space · Solo.*
@@ -132,14 +132,14 @@
 
 | Preset | Character | Velocity → | Mod wheel → | Aftertouch → | LUFS | TP | Stress TP | Vel / MW / AT dB |
 |---|---|---|---|---|---|---|---|---|
-| **Rotted Tines** | Warm, Lo-Fi, Intimate | Ladder Env Amt +40%, WT Morph +15% | WT Morph +30%, Wow +40% | Tube Drive +45%, Tape Saturation +40% | −15.9 | −4.8 | −2.3 | 1.2 / 3.1 / 4.9 |
-| **Cassette Organ** | Tape, Hollow, Warm | WT Morph +20%, Ladder B Cutoff +15% | Space Mix +40%, Flutter +50% | Ladder A Cutoff +30% | −16.0 | −5.1 | −5.0 | 1.3 / 3.5 / 3.8 |
-| **Hymn for Static** | Soft, Airy, Haunted | Formant Mix +30%, Ladder A Cutoff +20% | Hole Mix +30% | Vowel +40% | −16.0 | −4.5 | −4.0 | 1.5 / 1.8 / 3.5 |
-| **Broken Celeste** | Metallic, Bright, Lo-Fi | Exciter Amount +40%, Ladder A Cutoff +20% | Bit Depth −30%, Crush Mix +40% | Space Mix +40% | −16.0 | −4.0 | −3.6 | 1.9 / 4.1 / 2.2 |
-| **Drowned Bell** (resonator: Bell) | Haunted, Metallic, Cold | Res Brightness +40%, Res Strike +25% | Post Tilt +35%, Hole Mix +40% | Tube Drive +45%, Res Stiffness +50% | −16.0 | −4.4 | −2.9 | 6.3 / 3.7 / 8.8 |
-| **Tine Memory** | Bright, Warm, Intimate | FM Env +45%, FM Decay +15% | FM Feedback +55%, Tube Drive +35% | FM Index +30%, FM Env +20% | −15.9 | −6.8 | −4.5 | 6.7 / 5.9 / 6.2 |
-| **Ion Bell** | Metallic, Cold, Bright | FM Env +45%, FM Decay +20% | FM Fine +35%, Hole Mix +25% | FM Index +35%, FM Feedback +25% | −16.0 | −7.9 | −8.5 | 8.6 / 1.5 / 5.5 |
-| **Temple Bowl** (resonator: Bowl) | Haunted, Metallic, Evolving | Res Strike +40%, Res Brightness +25% | Res Stiffness +50%, Post Tilt +30% | Res Input +40%, Res Brightness +25% | −16.0 | −3.0 | −1.0 | 8.8 / 2.5 / 11.1 |
+| **Rotted Tines** | Warm, Lo-Fi, Intimate | Ladder Env Amt +40%, WT Morph +15% | WT Morph +30%, Wow +40% | Tube Drive +45%, Tape Saturation +40% | −20.4 | −7.7 | −3.8 | 1.4 / 3.3 / 3.7 |
+| **Cassette Organ** | Tape, Hollow, Warm | WT Morph +20%, Ladder B Cutoff +15% | Space Mix +40%, Flutter +50% | Ladder A Cutoff +30% | −19.8 | −8.1 | −8.7 | 1.4 / 3.7 / 5.7 |
+| **Hymn for Static** | Soft, Airy, Haunted | Formant Mix +30%, Ladder A Cutoff +20% | Hole Mix +30% | Vowel +40% | −21.6 | −10.4 | −9.5 | 2.1 / 2.6 / 3.7 |
+| **Broken Celeste** | Metallic, Bright, Lo-Fi | Exciter Amount +40%, Ladder A Cutoff +20% | Bit Depth −30%, Crush Mix +40% | Space Mix +40% | −25.2 | −10.8 | −11.1 | 2.1 / 5.4 / 2.2 |
+| **Drowned Bell** (resonator: Bell) | Haunted, Metallic, Cold | Res Brightness +40%, Res Strike +25% | Post Tilt +35%, Hole Mix +40% | Tube Drive +45%, Res Stiffness +50% | −16.4 | −5.6 | −3.0 | 6.1 / 3.7 / 8.2 |
+| **Tine Memory** | Bright, Warm, Intimate | FM Env +45%, FM Decay +15% | FM Feedback +55%, Tube Drive +35% | FM Index +30%, FM Env +20% | −23.0 | −13.4 | −7.8 | 6.4 / 5.4 / 5.0 |
+| **Ion Bell** | Metallic, Cold, Bright | FM Env +45%, FM Decay +20% | FM Fine +35%, Hole Mix +25% | FM Index +35%, FM Feedback +25% | −24.4 | −12.8 | −15.5 | 7.0 / 3.4 / 5.0 |
+| **Temple Bowl** (resonator: Bowl) | Haunted, Metallic, Evolving | Res Strike +40%, Res Brightness +25% | Res Stiffness +50%, Post Tilt +30% | Res Input +40%, Res Brightness +25% | −16.3 | −3.3 | −2.3 | 10.8 / 4.7 / 11.4 |
 
 - **Rotted Tines**: A classic electric-piano table with a bright, velocity-driven strike on worn tape. Velocity opens the strike and the table; the wheel morphs the tines and adds wow; pressure drives the tube and the tape. *Macros: Shine · Wobble · Warmth · Body · Tine · Tape · Room · Memory.*
 - **Cassette Organ**: A drawbar organ table through a cassette shell, no attack, no decay. Velocity morphs the stops; the wheel pushes it into the shell and adds flutter; pressure opens the ladder. *Macros: Shine · Wobble · Warmth · Body · Drawbar · Tape · Room · Chapel.*
@@ -154,12 +154,12 @@
 
 | Preset | Character | Velocity → | Mod wheel → | Aftertouch → | LUFS | TP | Stress TP | Vel / MW / AT dB |
 |---|---|---|---|---|---|---|---|---|
-| **Glass Splinter** | Bright, Cold, Metallic | Tube Drive +35%, Ladder A Cutoff +30% | WT Morph +40%, Ladder A Res +40% | Hole Mix +40% | −16.0 | −1.7 | −1.0 | 2.5 / 5.0 / 7.1 |
-| **Dust Pluck** | Lo-Fi, Noisy, Dark | Ladder A Cutoff +30%, Ladder Env Amt +20% | Crackle +50% | Crush Mix +40% | −16.0 | −1.0 | −1.0 | 2.5 / 6.3 / 1.5 |
-| **Hollow Drip** | Hollow, Wide, Soft | WT Morph +25%, Ladder A Cutoff +20% | Z Depth +60% | Ladder A Res +50%, Post Tilt +40% | −16.1 | −1.3 | −1.0 | 3.9 / 1.2 / 2.9 |
-| **Stutter Shard** | Glitch, Pulsing, Bright | Tube Drive +35%, Grain Reverse +40% | Stutter Chance +40% | Grain Pitch +15% | −16.0 | −2.0 | −1.0 | 1.6 / 1.7 / 2.3 |
-| **Iron Strings** (resonator: String) | Metallic, Bright, Intimate | Res Brightness +35%, Res Strike +30% | Res Position +30%, Res Stiffness +50% | Tube Drive +45%, Res Decay +35% | −16.0 | −2.1 | −1.7 | 5.8 / 2.9 / 16.0 |
-| **Bone Marimba** (resonator: Bar) | Warm, Hollow, Intimate | Res Brightness +40%, Res Strike +25% | Post Tilt +18%, Res Stiffness +50% | Tube Drive +45%, Res Decay +35% | −16.0 | −1.0 | −1.0 | 8.9 / 4.0 / 21.5 |
+| **Glass Splinter** | Bright, Cold, Metallic | Tube Drive +35%, Ladder A Cutoff +30% | WT Morph +40%, Ladder A Res +40% | Hole Mix +40% | −23.1 | −5.1 | −4.1 | 2.1 / 4.7 / 7.4 |
+| **Dust Pluck** | Lo-Fi, Noisy, Dark | Ladder A Cutoff +30%, Ladder Env Amt +20% | Crackle +50% | Crush Mix +40% | −23.9 | −6.0 | −4.5 | 2.2 / 6.0 / 1.6 |
+| **Hollow Drip** | Hollow, Wide, Soft | WT Morph +25%, Ladder A Cutoff +20% | Z Depth +60% | Ladder A Res +50%, Post Tilt +40% | −24.5 | −7.3 | −6.5 | 3.9 / 1.2 / 2.9 |
+| **Stutter Shard** | Glitch, Pulsing, Bright | Tube Drive +35%, Grain Reverse +40% | Stutter Chance +40% | Grain Pitch +15% | −24.1 | −8.8 | −6.5 | 1.4 / 4.6 / 3.1 |
+| **Iron Strings** (resonator: String) | Metallic, Bright, Intimate | Res Brightness +35%, Res Strike +30% | Res Position +30%, Res Stiffness +50% | Tube Drive +45%, Res Decay +35% | −19.6 | −4.9 | −3.2 | 3.5 / 3.1 / 16.1 |
+| **Bone Marimba** (resonator: Bar) | Warm, Hollow, Intimate | Res Brightness +40%, Res Strike +25% | Post Tilt +18%, Res Stiffness +50% | Tube Drive +45%, Res Decay +35% | −16.0 | −1.2 | −1.0 | 8.9 / 4.4 / 21.8 |
 
 - **Glass Splinter**: A resonant chime pluck, wide and short. Velocity drives the tube and opens the ladder; the wheel morphs the chime and makes it ring; pressure adds hall. *Macros: Snap · Warble · Grit · Body · Ring · Dust · Echoes · Kaleidoscope.*
 - **Dust Pluck**: A palm-muted guitar table through 12 kHz crunch and dust. Velocity opens the ladder; the wheel adds crackle; pressure crushes harder. *Macros: Snap · Warble · Grit · Body · Crackle · Dust · Echoes · Lo-Fi.*
@@ -172,12 +172,12 @@
 
 | Preset | Character | Velocity → | Mod wheel → | Aftertouch → | LUFS | TP | Stress TP | Vel / MW / AT dB |
 |---|---|---|---|---|---|---|---|---|
-| **Rain on Tin** | Noisy, Metallic, Evolving | Crackle +30%, Ladder A Cutoff +20% | Post Tilt +35%, Grain Spray +50% | Space Mix +40% | −16.0 | −1.0 | −1.1 | 1.7 / 2.7 / 1.5 |
-| **Chapel Radio** | Lo-Fi, Vocal, Haunted | Vowel +30%, Ladder A Cutoff +20% | Hum +40% | Sample Rate −40% | −16.0 | −4.5 | −4.4 | 3.2 / 3.2 / 5.7 |
-| **Breathing Walls** | Evolving, Soft, Airy | Follower Depth +30%, Ladder A Cutoff +20% | Follower Base +35%, Drone Motion +50% | Drone Tone +45%, Hole Size +30% | −16.0 | −4.4 | −3.1 | 5.4 / 4.6 / 2.4 |
-| **Shattered Loop** | Glitch, Lo-Fi, Pulsing | Grain Stretch +30%, Ladder A Cutoff +20% | Stutter Chance +40% | Sample Rate −35%, Grain Reverse +50% | −16.0 | −4.6 | −1.2 | 4.1 / 8.8 / 3.3 |
-| **Night Bus** | Detuned, Tape, Warm | Ladder A Cutoff +25%, WT Morph +15% | WT Morph +35%, Drift +50% | Z Depth +50% | −16.0 | −4.8 | −1.1 | 7.2 / 3.9 / 1.7 |
-| **Ferro Field** | Metallic, Cold, Static | Ladder A Res +10%, Ladder A Cutoff +15% | Ladder B Cutoff +40% | Tube Drive +45%, Ladder Drive +40% | −16.0 | −5.1 | −1.0 | 3.7 / 5.1 / 4.0 |
+| **Rain on Tin** | Noisy, Metallic, Evolving | Crackle +30%, Ladder A Cutoff +20% | Post Tilt +35%, Grain Spray +50% | Space Mix +40% | −20.9 | −9.3 | −9.8 | 3.6 / 3.0 / 1.8 |
+| **Chapel Radio** | Lo-Fi, Vocal, Haunted | Vowel +30%, Ladder A Cutoff +20% | Hum +40% | Sample Rate −40% | −19.5 | −7.0 | −8.0 | 3.4 / 3.2 / 4.8 |
+| **Breathing Walls** | Evolving, Soft, Airy | Follower Depth +30%, Ladder A Cutoff +20% | Follower Base +35%, Drone Motion +50% | Drone Tone +45%, Hole Size +30% | −17.9 | −6.6 | −5.9 | 4.2 / 3.0 / 3.6 |
+| **Shattered Loop** | Glitch, Lo-Fi, Pulsing | Grain Stretch +30%, Ladder A Cutoff +20% | Stutter Chance +40% | Sample Rate −35%, Grain Reverse +50% | −19.8 | −7.6 | −7.4 | 4.4 / 8.6 / 2.9 |
+| **Night Bus** | Detuned, Tape, Warm | Ladder A Cutoff +25%, WT Morph +15% | WT Morph +35%, Drift +50% | Z Depth +50% | −19.2 | −7.5 | −5.3 | 5.1 / 3.8 / 1.7 |
+| **Ferro Field** | Metallic, Cold, Static | Ladder A Res +10%, Ladder A Cutoff +15% | Ladder B Cutoff +40% | Tube Drive +45%, Ladder Drive +40% | −19.8 | −9.1 | −1.0 | 4.0 / 2.4 / 3.8 |
 
 - **Rain on Tin**: Bright crackle and a rippling metal table ringing in a water tank, through a sprayed grain cloud. Velocity adds crackle; the wheel tilts it bright and scatters the grains; pressure fills the tank. *Macros: Light · Swirl · Rust · Floor · Ripple · Static · Distance · Downpour.*
 - **Chapel Radio**: A choir heard through a broken TV: a sung 'ah' table, formants, mains hum, hiss and an 8 kHz crunch. Velocity moves the vowel; the wheel raises the hum; pressure lowers the sample rate. *Macros: Light · Swirl · Rust · Floor · Vowel · Static · Distance · Lost Signal.*
@@ -190,12 +190,12 @@
 
 | Preset | Character | Velocity → | Mod wheel → | Aftertouch → | LUFS | TP | Stress TP | Vel / MW / AT dB |
 |---|---|---|---|---|---|---|---|---|
-| **Tape Stop Funeral** | Tape, Dark, Huge | Stop Time +30%, Ladder A Cutoff +20% | Post Tilt +35%, Wow +50% | Hole Mix +40% | −16.0 | −4.7 | −4.8 | 2.2 / 3.1 / 1.3 |
-| **Black Hole Riser** | Huge, Evolving, Noisy | Ladder A Cutoff +30%, Drone Tone +20% | Hole Decay +40% | Tape Hiss +50% | −16.0 | −3.5 | −1.6 | 5.8 / 1.1 / 3.8 |
-| **Signal Loss** | Glitch, Lo-Fi, Noisy | Tube Drive +35%, Bit Depth −35% | Sample Rate −30%, Wow +50% | Stutter Chance +50% | −15.9 | −5.0 | −3.3 | 2.8 / 2.3 / 4.0 |
-| **Summoning** | Haunted, Vocal, Huge | Grain Pitch −25%, Ladder A Cutoff +20% | Vowel +50% | Formant Shift −30%, Hole Mix +35% | −16.0 | −3.8 | −1.0 | 3.4 / 2.6 / 3.8 |
-| **Air Raid** | Aggressive, Pulsing, Dirty | Tube Drive +30%, Ladder A Cutoff +15% | WT Morph +35%, LFO 1 Rate +40% | Post Tilt +35%, Ladder A Res +35% | −16.0 | −6.6 | −3.4 | 5.2 / 11.2 / 4.9 |
-| **Collapse** | Huge, Glitch, Dark | MB Depth +20%, Ladder A Cutoff +20% | Crush Mix +50%, Post Tilt +30% | Bit Depth −30%, MB Upward +40% | −16.0 | −4.6 | −3.4 | 3.3 / 2.1 / 1.4 |
+| **Tape Stop Funeral** | Tape, Dark, Huge | Stop Time +30%, Ladder A Cutoff +20% | Post Tilt +35%, Wow +50% | Hole Mix +40% | −19.0 | −7.5 | −8.5 | 2.7 / 3.5 / 1.2 |
+| **Black Hole Riser** | Huge, Evolving, Noisy | Ladder A Cutoff +30%, Drone Tone +20% | Hole Decay +40% | Tape Hiss +50% | −15.8 | −4.0 | −3.0 | 6.2 / 1.3 / 4.6 |
+| **Signal Loss** | Glitch, Lo-Fi, Noisy | Tube Drive +35%, Bit Depth −35% | Sample Rate −30%, Wow +50% | Stutter Chance +50% | −18.8 | −7.6 | −5.9 | 3.3 / 1.8 / 4.3 |
+| **Summoning** | Haunted, Vocal, Huge | Grain Pitch −25%, Ladder A Cutoff +20% | Vowel +50% | Formant Shift −30%, Hole Mix +35% | −20.3 | −9.0 | −6.0 | 3.2 / 2.5 / 3.8 |
+| **Air Raid** | Aggressive, Pulsing, Dirty | Tube Drive +30%, Ladder A Cutoff +15% | WT Morph +35%, LFO 1 Rate +40% | Post Tilt +35%, Ladder A Res +35% | −15.4 | −5.8 | −4.2 | 6.9 / 11.7 / 4.3 |
+| **Collapse** | Huge, Glitch, Dark | MB Depth +20%, Ladder A Cutoff +20% | Crush Mix +50%, Post Tilt +30% | Bit Depth −30%, MB Upward +40% | −17.8 | −5.3 | −4.1 | 4.9 / 3.1 / 2.4 |
 
 - **Tape Stop Funeral**: A violin section that spins up out of silence and winds down when released. Velocity lengthens the stop; the wheel brightens it and adds wow; pressure sends to the hole. *Macros: Open · Chaos · Ruin · Floor · Tape · Static · Void · Funeral.*
 - **Black Hole Riser**: A slow swell that rises over four bars as the ladder, the hole and a sweeping table all open. Velocity opens further; the wheel extends the decay; pressure raises the hiss. *Macros: Open · Chaos · Ruin · Floor · Sweep · Static · Void · Event.*
@@ -208,34 +208,34 @@
 
 | Preset | Character | Velocity → | Mod wheel → | Aftertouch → | LUFS | TP | Stress TP | Vel / MW / AT dB |
 |---|---|---|---|---|---|---|---|---|
-| **Leviathan Braam** | Huge, Aggressive, Heavy | Ladder A Cutoff +30%, Tube Drive +25% | Ladder A Cutoff +35%, Formant Mix +40% | Tube Drive +40%, Ladder A Res +30% | −16.0 | −4.2 | −4.9 | 9.4 / 3.7 / 4.1 |
-| **Titan Horn** | Huge, Heavy, Warm | Ladder Env Amt +30%, Tube Drive +20% | Ladder A Cutoff +35%, Vowel −30% | Ladder A Res +35%, Tube Drive +30% | −16.1 | −4.2 | −3.2 | 2.7 / 3.7 / 3.9 |
-| **Colossus Hit** (resonator: Membrane) | Huge, Aggressive, Heavy | Res Strike +30%, Ladder A Cutoff +30% | Hole Mix +35%, Res Decay +30% | Ladder Drive +40%, Tube Drive +30% | −16.0 | −1.0 | −1.0 | 2.0 / 10.8 / 3.7 |
-| **Iron Siege** | Aggressive, Dirty, Huge, Metallic | Ladder A Cutoff +30%, Crush Mix +30% | Space Mix +40%, Tape Saturation +40% | Bit Depth −40%, Ladder A Res +40% | −16.0 | −4.1 | −4.8 | 1.8 / 2.0 / 1.1 |
-| **Warship Bloom** | Huge, Evolving, Heavy | Ladder A Cutoff +20%, Ladder Env Amt +30% | Ladder A Cutoff +30%, Hole Size +25% | Tube Drive +35%, Formant Mix +35% | −16.0 | −3.8 | −4.4 | 6.7 / 3.2 / 1.9 |
-| **Impact Ruin** (resonator: Bar) | Aggressive, Noisy, Huge, Metallic | Res Strike +35%, Ladder A Cutoff +30% | Crush Mix +40%, Hole Decay +30% | Res Stiffness +40%, Tube Drive +30% | −16.0 | −1.0 | −1.0 | 2.2 / 5.9 / 2.7 |
-| **Buried Giant** (resonator: Membrane) | Heavy, Dark, Evolving | Sub Weight +30%, Ladder A Cutoff +20% | Tube Drive +45%, Grain Mix +40% | Res Input +40%, Ladder A Res +30% | −16.0 | −4.5 | −1.2 | 1.9 / 6.0 / 5.9 |
-| **Abyssal Drop** | Heavy, Dark, Huge | Tube Drive +30%, Ladder A Cutoff +25% | LFO 1 Rate −25%, Hole Mix +30% | Tube Drive +35%, Ladder Drive +40% | −16.0 | −3.8 | −3.6 | 7.1 / 7.0 / 6.4 |
-| **Tectonic Pulse** | Pulsing, Heavy, Dark | Ladder A Cutoff +25%, Tube Drive +20% | Ladder A Cutoff +30%, Tube Drive +30% | Ladder A Res +35%, Drone Tone +40% | −16.1 | −4.3 | −3.5 | 2.8 / 2.9 / 4.0 |
-| **Gravity Well** | Huge, Dark, Evolving, Wide | Ladder A Cutoff +20%, Drone Tone +20% | Grain Mix +40%, Ladder A Cutoff +20% | Ladder A Res +35%, Drone Motion +40% | −16.0 | −2.9 | −2.0 | 2.0 / 1.8 / 1.3 |
-| **Desert Throat** | Vocal, Haunted, Heavy | Formant Res +25%, Ladder A Res +15% | Vowel +40%, Ladder A Cutoff +30% | Ladder A Res +25%, Tube Drive +35% | −16.0 | −3.7 | −1.0 | 2.3 / 7.6 / 5.8 |
-| **Prophecy Voice** | Vocal, Haunted, Airy | Vowel +25%, Ladder A Cutoff +20% | Formant Shift +30%, Grain Mix +40% | Tube Drive +45%, Tape Hiss +20% | −16.0 | −5.4 | −1.0 | 3.5 / 6.8 / 3.0 |
-| **War Taiko** (resonator: Membrane) | Heavy, Aggressive, Huge | Res Strike +35%, Res Brightness +30% | Hole Mix +35%, Res Decay +35% | Tube Drive +40%, Res Stiffness +40% | −15.9 | −1.0 | −1.0 | 4.0 / 16.6 / 6.0 |
-| **Choir of Ash** | Vocal, Dark, Huge, Haunted | Ladder A Cutoff +45%, Post Tilt +35% | Vowel −35%, Grain Mix +35% | Formant Shift +30%, Ladder A Res +30% | −16.0 | −2.5 | −2.2 | 2.8 / 3.8 / 3.6 |
-| **Monolith Chant** | Vocal, Heavy, Dark | Formant Res +25%, Ladder A Cutoff +20% | Vowel −40%, Tube Drive +30% | Formant Shift +30%, Space Mix +40% | −16.0 | −5.2 | −5.9 | 2.8 / 2.9 / 3.6 |
-| **Dust Horizon** | Warm, Huge, Evolving, Wide | Ladder A Cutoff +35%, Post Tilt +32% | Ladder A Cutoff +30%, Grain Mix +35% | WT PWM Depth +40%, Tape Hiss +40% | −16.0 | −2.1 | −1.6 | 2.0 / 3.1 / 3.4 |
-| **Cathedral Organ** | Huge, Bright, Wide, Static | Grain Mix +30%, Ladder A Cutoff +15% | Ladder A Cutoff +35%, Grain Mix +40% | WT Pulse Width +30%, WT Morph +15% | −16.0 | −2.1 | −1.1 | 1.1 / 2.6 / 1.7 |
-| **Singularity** | Huge, Evolving, Haunted, Wide | Ladder A Cutoff +20%, Grain Spray +30% | Grain Mix +35%, Ladder A Res +30% | Ladder A Cutoff +35%, Grain Pitch −25% | −16.0 | −3.0 | −2.3 | 5.8 / 3.4 / 2.3 |
-| **Frozen Planet** (resonator: Bell) | Cold, Bright, Metallic, Wide | Res Strike +30%, Ladder A Cutoff +20% | Res Mix +35%, Exciter Amount +40% | Res Stiffness +45%, Ladder A Cutoff +35% | −16.0 | −1.4 | −1.0 | 3.7 / 6.1 / 1.0 |
-| **Monument** | Huge, Bright, Wide, Detuned | Ladder A Cutoff +20%, Grain Mix +20% | Ladder A Cutoff +30%, MB Depth +40% | Ladder A Res +35%, WT PWM Depth +50% | −16.0 | −2.5 | −4.5 | 1.9 / 2.4 / 1.8 |
-| **Endless Ascent** | Evolving, Huge, Bright | Ladder A Cutoff +25%, Ladder A Res +20% | Ladder A Cutoff +40%, Tube Drive +35% | Ladder A Res +40%, Hole Mix +35% | −16.0 | −3.1 | −1.0 | 4.2 / 2.6 / 2.9 |
-| **Razor Wire** (resonator: String) | Metallic, Aggressive, Noisy | Res Brightness +20%, Tape Hiss +30% | Res Stiffness +30%, Tube Drive +40% | Res Tune +4%, Res Position +30% | −16.0 | −4.0 | −2.2 | 2.4 / 2.1 / 4.6 |
-| **Battle Ostinato** | Aggressive, Pulsing, Dirty | Ladder A Cutoff +25%, Tube Drive +20% | Ladder A Cutoff +30%, MB Depth +40% | Ladder A Res +35%, Tube Drive +30% | −16.0 | −2.0 | −3.4 | 1.1 / 2.1 / 8.1 |
-| **Storm Riser** | Noisy, Evolving, Huge | Ladder A Cutoff +30%, Tape Hiss +30% | LFO 1 Rate +30%, Hole Mix +30% | Tube Drive +40%, Grain Pitch +30% | −16.0 | −4.5 | −1.0 | 1.2 / 6.1 / 2.0 |
-| **Black Sun** | Aggressive, Dark, Dirty, Huge | Ladder A Cutoff +20%, Tape Saturation +25% | Ladder A Cutoff +35%, Crush Mix +40% | Ladder A Res +40%, Bit Depth −35% | −16.0 | −4.0 | −4.5 | 5.3 / 2.5 / 2.2 |
-| **Tension Engine** | Huge, Evolving, Dark | FM Env +40%, Ladder Env Amt +25% | FM Index +45%, Ladder A Cutoff +25% | FM Feedback +50%, Tube Drive +30% | −15.9 | −1.9 | −1.0 | 5.1 / 7.7 / 1.9 |
-| **Thunder Sheet** (resonator: Plate) | Huge, Metallic, Dark | Res Strike +35%, Res Brightness +30% | Res Position +45%, Res Brightness +20% | Tube Drive +45%, Res Decay +30% | −15.9 | −1.0 | −1.0 | 7.3 / 4.0 / 13.7 |
-| **Tam Bloom** (resonator: Gong) | Huge, Metallic, Haunted | Res Strike +30%, Res Brightness +25% | Res Decay +35%, Res Brightness −20% | Tube Drive +45%, Post Tilt +25% | −16.0 | −2.0 | −2.1 | 9.0 / 8.3 / 8.1 |
+| **Leviathan Braam** | Huge, Aggressive, Heavy | Ladder A Cutoff +30%, Tube Drive +25% | Ladder A Cutoff +35%, Formant Mix +40% | Tube Drive +40%, Ladder A Res +30% | −17.3 | −5.9 | −5.5 | 6.2 / 2.5 / 3.8 |
+| **Titan Horn** | Huge, Heavy, Warm | Ladder Env Amt +30%, Tube Drive +20% | Ladder A Cutoff +35%, Vowel −30% | Ladder A Res +35%, Tube Drive +30% | −18.8 | −6.1 | −5.5 | 3.2 / 2.5 / 3.5 |
+| **Colossus Hit** (resonator: Membrane) | Huge, Aggressive, Heavy | Res Strike +30%, Ladder A Cutoff +30% | Hole Mix +35%, Res Decay +30% | Ladder Drive +40%, Tube Drive +30% | −20.3 | −4.1 | −4.3 | 1.8 / 11.6 / 2.0 |
+| **Iron Siege** | Aggressive, Dirty, Huge, Metallic | Ladder A Cutoff +30%, Crush Mix +30% | Space Mix +40%, Tape Saturation +40% | Bit Depth −60%, Ladder A Res +40% | −16.0 | −4.5 | −4.7 | 1.7 / 4.0 / 1.8 |
+| **Warship Bloom** | Huge, Evolving, Heavy | Ladder A Cutoff +20%, Ladder Env Amt +30% | Ladder A Cutoff +30%, Hole Size +25% | Tube Drive +35%, Formant Mix +35% | −18.3 | −5.3 | −5.4 | 3.0 / 0.2 / 2.0 |
+| **Impact Ruin** (resonator: Bar) | Aggressive, Noisy, Huge, Metallic | Res Strike +35%, Ladder A Cutoff +30% | Crush Mix +40%, Hole Decay +30% | Res Stiffness +40%, Tube Drive +30% | −19.2 | −2.7 | −1.0 | 2.7 / 6.3 / 3.4 |
+| **Buried Giant** (resonator: Membrane) | Heavy, Dark, Evolving | Sub Weight +30%, Ladder A Cutoff +20% | Tube Drive +45%, Grain Mix +40% | Res Input +40%, Ladder A Res +50% | −16.0 | −4.8 | −2.3 | 3.0 / 6.1 / 1.4 |
+| **Abyssal Drop** | Heavy, Dark, Huge | Tube Drive +30%, Ladder A Cutoff +25% | LFO 1 Rate −25%, Hole Mix +30% | Tube Drive +35%, Ladder Drive +40% | −18.0 | −4.3 | −4.9 | 7.6 / 6.1 / 6.6 |
+| **Tectonic Pulse** | Pulsing, Heavy, Dark | Ladder A Cutoff +25%, Tube Drive +20% | Ladder A Cutoff +30%, Tube Drive +30% | Ladder A Res +35%, Drone Tone +40% | −17.8 | −7.8 | −6.2 | 2.6 / 4.1 / 7.7 |
+| **Gravity Well** | Huge, Dark, Evolving, Wide | Ladder A Cutoff +20%, Drone Tone +20% | Grain Mix +40%, Ladder A Cutoff +20% | Ladder A Res +35%, Drone Motion +40% | −21.2 | −8.4 | −7.6 | 2.9 / 2.3 / 1.0 |
+| **Desert Throat** | Vocal, Haunted, Heavy | Formant Res +25%, Ladder A Res +15% | Vowel +40%, Ladder A Cutoff +30% | Ladder A Res +25%, Tube Drive +35% | −19.9 | −8.7 | −4.6 | 1.7 / 6.0 / 5.3 |
+| **Prophecy Voice** | Vocal, Haunted, Airy | Vowel +25%, Ladder A Cutoff +20% | Formant Shift +30%, Grain Mix +40% | Tube Drive +45%, Tape Hiss +20% | −18.4 | −8.6 | −1.0 | 5.7 / 6.1 / 7.2 |
+| **War Taiko** (resonator: Membrane) | Heavy, Aggressive, Huge | Res Strike +35%, Res Brightness +30% | Hole Mix +35%, Res Decay +35% | Tube Drive +40%, Res Stiffness +40% | −17.5 | −2.6 | −1.4 | 3.9 / 17.0 / 6.2 |
+| **Choir of Ash** | Vocal, Dark, Huge, Haunted | Ladder A Cutoff +45%, Post Tilt +35% | Vowel −35%, Grain Mix +35% | Formant Shift +30%, Ladder A Res +30% | −20.7 | −8.1 | −7.2 | 3.0 / 3.9 / 3.1 |
+| **Monolith Chant** | Vocal, Heavy, Dark | Formant Res +25%, Ladder A Cutoff +20% | Vowel −40%, Tube Drive +30% | Formant Shift +30%, Space Mix +40% | −19.3 | −9.6 | −9.5 | 2.3 / 2.6 / 3.7 |
+| **Dust Horizon** | Warm, Huge, Evolving, Wide | Ladder A Cutoff +35%, Post Tilt +32% | Ladder A Cutoff +30%, Grain Mix +35% | WT PWM Depth +40%, Tape Hiss +40% | −21.0 | −7.9 | −7.2 | 5.2 / 3.0 / 3.7 |
+| **Cathedral Organ** | Huge, Bright, Wide, Static | Grain Mix +30%, Ladder A Cutoff +15% | Ladder A Cutoff +35%, Grain Mix +40% | WT Pulse Width +30%, WT Morph +15% | −20.7 | −9.4 | −8.4 | 1.4 / 2.8 / 1.9 |
+| **Singularity** | Huge, Evolving, Haunted, Wide | Ladder A Cutoff +20%, Grain Spray +30% | Grain Mix +35%, Ladder A Res +30% | Ladder A Cutoff +35%, Grain Pitch −25% | −21.2 | −7.9 | −7.6 | 4.5 / 2.1 / 3.1 |
+| **Frozen Planet** (resonator: Bell) | Cold, Bright, Metallic, Wide | Res Strike +30%, Ladder A Cutoff +20% | Res Mix +35%, Exciter Amount +40% | Res Stiffness +45%, Ladder A Cutoff +35% | −17.4 | −1.7 | −1.0 | 3.9 / 6.3 / 1.0 |
+| **Monument** | Huge, Bright, Wide, Detuned | Ladder A Cutoff +20%, Grain Mix +20% | Ladder A Cutoff +30%, MB Depth +40% | Ladder A Res +35%, WT PWM Depth +50% | −19.9 | −7.5 | −7.8 | 2.3 / 1.9 / 2.0 |
+| **Endless Ascent** | Evolving, Huge, Bright | Ladder A Cutoff +25%, Ladder A Res +20% | Ladder A Cutoff +40%, Tube Drive +35% | Ladder A Res +40%, Hole Mix +35% | −19.8 | −8.9 | −2.5 | 3.4 / 1.5 / 2.0 |
+| **Razor Wire** (resonator: String) | Metallic, Aggressive, Noisy | Res Brightness +20%, Tape Hiss +30% | Res Stiffness +30%, Tube Drive +40% | Res Tune +4%, Res Position +30% | −28.5 | −12.7 | −5.9 | 2.2 / 2.4 / 4.2 |
+| **Battle Ostinato** | Aggressive, Pulsing, Dirty | Ladder A Cutoff +25%, Tube Drive +20% | Ladder A Cutoff +30%, MB Depth +40% | Ladder A Res +35%, Tube Drive +30% | −16.9 | −4.1 | −4.4 | 1.8 / 2.1 / 3.3 |
+| **Storm Riser** | Noisy, Evolving, Huge | Ladder A Cutoff +30%, Tape Hiss +30% | LFO 1 Rate +30%, Hole Mix +30% | Tube Drive +40%, Grain Pitch +30% | −16.7 | −5.5 | −1.0 | 1.3 / 6.3 / 2.4 |
+| **Black Sun** | Aggressive, Dark, Dirty, Huge | Ladder A Cutoff +20%, Tape Saturation +25% | Ladder A Cutoff +35%, Crush Mix +40% | Ladder A Res +40%, Bit Depth −35% | −20.1 | −6.4 | −5.4 | 7.6 / 5.8 / 3.5 |
+| **Tension Engine** | Huge, Evolving, Dark | FM Env +40%, Ladder Env Amt +25% | FM Index +45%, Ladder A Cutoff +25% | FM Feedback +50%, Tube Drive +30% | −21.0 | −6.3 | −1.4 | 3.5 / 6.0 / 1.8 |
+| **Thunder Sheet** (resonator: Plate) | Huge, Metallic, Dark | Res Strike +35%, Res Brightness +30% | Res Position +45%, Res Brightness +20% | Tube Drive +45%, Res Decay +30% | −18.0 | −2.3 | −1.5 | 7.7 / 4.6 / 13.4 |
+| **Tam Bloom** (resonator: Gong) | Huge, Metallic, Haunted | Res Strike +30%, Res Brightness +25% | Res Decay +35%, Res Brightness −20% | Tube Drive +45%, Post Tilt +25% | −16.4 | −3.7 | −1.5 | 9.1 / 10.7 / 9.3 |
 
 - **Leviathan Braam**: The trailer braam: a big-brass table with a pentode rasp, brass formants and a ladder that tears open over half a second, into a nine-second hall. Velocity hits brighter and harder; the wheel is the dynamics, opening the filter and pushing the brass; pressure growls. *Macros: Fury · Unrest · Snarl · Mass · Brass · Ash · Arena · Leviathan.*
 - **Titan Horn**: Low brass for long lines and swells: a French-horn table through an open O vowel and a triode, with a horn vibrato that arrives after a second. Velocity sets how hard the attack speaks; the wheel is the dynamics, from a dark murmur to an open blare; pressure adds rasp and resonance. *Macros: Fury · Unrest · Snarl · Mass · Vowel · Ash · Arena · Titan.*

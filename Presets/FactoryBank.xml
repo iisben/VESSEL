@@ -793,7 +793,7 @@
     <P id="mac8_amt5" v="0.15"/>
     <P id="mac8_dest6" v="out_gain"/>
     <P id="mac8_amt6" v="-0.1061"/>
-    <P id="out_gain" v="10.0"/>
+    <P id="out_gain" v="7.0"/>
   </Preset>
   <Preset name="Tremor" category="Sub" character="Pulsing|Dark|Mono" author="iisben" description="A tempo-locked eighth-note pulse in the sub's saturation and a sputtering growl gated on the same beat, under a pumping dark drone. Velocity deepens the grit; the wheel brings in a saw; pressure drives the tube." macros="Harmonics|Throb|Heat|Depth|Sputter|Tape|Room|Aftershock">
     <P id="voice_mode" v="Mono"/>
@@ -1045,7 +1045,7 @@
     <P id="mac8_amt5" v="0.15"/>
     <P id="mac8_dest6" v="out_gain"/>
     <P id="mac8_amt6" v="-0.0542"/>
-    <P id="out_gain" v="2.3"/>
+    <P id="out_gain" v="2.1"/>
   </Preset>
   <Preset name="Reese Undercurrent" category="Sub" character="Detuned|Dark|Heavy" author="iisben" description="A true reese table drifting through parallel ladders, its phase and its frame both sweeping slowly over a sine sub. Velocity opens ladder B; the wheel opens ladder A and widens the drift; pressure squeezes the multiband." macros="Harmonics|Throb|Heat|Depth|Phase|Tape|Room|Riptide">
     <P id="voice_mode" v="Legato"/>
@@ -1177,7 +1177,7 @@
     <P id="mac8_amt5" v="0.15"/>
     <P id="mac8_dest6" v="out_gain"/>
     <P id="mac8_amt6" v="-0.0567"/>
-    <P id="out_gain" v="5.7"/>
+    <P id="out_gain" v="5.2"/>
   </Preset>
   <Preset name="Grinder" category="Bass" character="Aggressive|Dirty|Mono" author="iisben" description="A roaring growl table into a pentode, half-crushed, with a snappy resonant envelope. Velocity widens the envelope and drive; the wheel crushes harder; pressure adds resonance." macros="Growl|Motion|Grit|Weight|Roar|Dust|Width|Meat Grinder">
     <P id="voice_mode" v="Mono"/>
@@ -1444,7 +1444,7 @@
     <P id="mac8_amt5" v="0.3"/>
     <P id="mac8_dest6" v="out_gain"/>
     <P id="mac8_amt6" v="-0.0636"/>
-    <P id="out_gain" v="3.6"/>
+    <P id="out_gain" v="3.3"/>
   </Preset>
   <Preset name="Hollow Pulse" category="Bass" character="Hollow|Pulsing|Mono" author="iisben" description="A classic analog pulse with fast PWM and a sixteenth-note filter pulse. Velocity narrows the pulse; the wheel adds resonance; pressure opens the ladder and deepens the PWM." macros="Growl|Motion|Grit|Weight|Pulse|Dust|Width|Overdrive">
     <P id="voice_mode" v="Mono"/>
@@ -1581,7 +1581,7 @@
     <P id="mac8_amt5" v="0.3"/>
     <P id="mac8_dest6" v="out_gain"/>
     <P id="mac8_amt6" v="-0.0519"/>
-    <P id="out_gain" v="0.2"/>
+    <P id="out_gain" v="-0.3"/>
   </Preset>
   <Preset name="Vinyl Slab" category="Bass" character="Lo-Fi|Warm|Noisy" author="iisben" description="An upright-bass table through 11 kHz crunch, with record noise that breathes with the playing. Velocity opens the ladder; the wheel adds crackle; pressure drops the sample rate." macros="Growl|Motion|Grit|Weight|Upright|Dust|Width|Dusty Crate">
     <P id="voice_mode" v="Mono"/>
@@ -1845,7 +1845,7 @@
     <P id="mac8_amt4" v="-0.333"/>
     <P id="mac8_dest5" v="flt_a_res"/>
     <P id="mac8_amt5" v="0.3"/>
-    <P id="out_gain" v="1.1"/>
+    <P id="out_gain" v="-0.7"/>
   </Preset>
   <Preset name="Ghost Reese" category="Bass" character="Detuned|Cold|Wide" author="iisben" description="A dual-saw reese with heavy drift and flutter, widened above 350 Hz only. Velocity opens the ladder; the wheel opens both ladders; pressure adds resonance and flutter." macros="Growl|Motion|Grit|Weight|Detune|Dust|Width|Phantom">
     <P id="voice_mode" v="Legato"/>
@@ -1972,7 +1972,7 @@
     <P id="mac8_amt5" v="0.3"/>
     <P id="mac8_dest6" v="out_gain"/>
     <P id="mac8_amt6" v="-0.0472"/>
-    <P id="out_gain" v="2.1"/>
+    <P id="out_gain" v="1.0"/>
   </Preset>
   <Preset name="Static Bite" category="Bass" character="Glitch|Lo-Fi|Mono" author="iisben" description="Crushed bass that stutters on the sixteenths. Velocity opens the ladder; the wheel drives the tube and drops bits; pressure drops the sample rate." macros="Growl|Motion|Grit|Weight|Stutter|Dust|Width|Glitch Out">
     <P id="voice_mode" v="Mono"/>
@@ -2106,7 +2106,7 @@
     <P id="mac8_amt5" v="0.3"/>
     <P id="mac8_dest6" v="out_gain"/>
     <P id="mac8_amt6" v="-0.1039"/>
-    <P id="out_gain" v="4.7"/>
+    <P id="out_gain" v="3.7"/>
   </Preset>
   <Preset name="Velvet Mud" category="Bass" character="Warm|Soft|Dark" author="iisben" description="A warm tube-organ table through an envelope-following wah that opens with your dynamics, into soft tape. Velocity deepens the wah; the wheel lifts the wah and fattens the table; pressure makes the wah resonate." macros="Growl|Motion|Grit|Weight|Wah|Dust|Width|Quicksand">
     <P id="voice_mode" v="Mono"/>
@@ -2138,7 +2138,7 @@
     <P id="at_dest1" v="envf_res"/>
     <P id="at_amt1" v="0.5"/>
     <P id="at_dest2" v="flt_drive"/>
-    <P id="at_amt2" v="0.4"/>
+    <P id="at_amt2" v="0.85"/>
     <P id="clip_ceiling" v="-1"/>
     <P id="wt_table" v="Digital - Warm Tubes"/>
     <P id="exc_on" v="On"/>
@@ -7843,7 +7843,7 @@
     <P id="mac8_amt4" v="0.3"/>
     <P id="mac8_dest5" v="fenv_d"/>
     <P id="mac8_amt5" v="0.151"/>
-    <P id="out_gain" v="-6.8"/>
+    <P id="out_gain" v="-7.0"/>
   </Preset>
   <Preset name="Skin Ritual" category="Bass" character="Heavy|Dark|Haunted" author="iisben" description="A struck drum skin over a clean sine sub: membrane partials with a one-shot pitch drop on every hit, while the sub stays outside the resonator. Velocity brightens the skin and hits harder; the wheel drives the tube and lets the skin ring; pressure tilts it bright and detunes the partials." macros="Growl|Motion|Grit|Weight|Skin|Dust|Width|War Drum">
     <P id="voice_mode" v="Mono"/>
@@ -8013,7 +8013,7 @@
     <P id="mac8_amt5" v="0.3"/>
     <P id="mac8_dest6" v="out_gain"/>
     <P id="mac8_amt6" v="-0.0378"/>
-    <P id="out_gain" v="-4.1"/>
+    <P id="out_gain" v="-6.7"/>
   </Preset>
   <Preset name="Cathedral Wire" category="Pad" character="Evolving|Metallic|Wide|Haunted" author="iisben" description="Sympathetic strings an octave up, never plucked hard, only bowed by the drone and the dust; the bowing point wanders slowly, sweeping the strings' comb like a phaser, and a shimmer fades in. Velocity brightens the strings and bows harder; the wheel tilts it bright and stretches the partials; pressure drives the tube and moves the bow." macros="Bloom|Drift|Warmth|Depth|Bow Point|Haze|Space|Sanctum">
     <P id="sub1_level" v="0.22"/>
@@ -8783,7 +8783,7 @@
     <P id="mw_dest1" v="conv_mix"/>
     <P id="mw_amt1" v="0.4"/>
     <P id="at_dest1" v="crush_bits"/>
-    <P id="at_amt1" v="-0.4"/>
+    <P id="at_amt1" v="-0.6"/>
     <P id="vel_dest2" v="crush_mix"/>
     <P id="vel_amt2" v="0.3"/>
     <P id="clip_ceiling" v="-1"/>
@@ -8883,7 +8883,7 @@
     <P id="mac8_amt5" v="0.1"/>
     <P id="mac8_dest6" v="out_gain"/>
     <P id="mac8_amt6" v="0.0519"/>
-    <P id="out_gain" v="-2.8"/>
+    <P id="out_gain" v="-0.8"/>
   </Preset>
   <Preset name="Warship Bloom" category="Cinematic" character="Huge|Evolving|Heavy" author="iisben" description="A braam that takes its time: an engine-growl table surfaces over a second and the ladders keep opening for three more, a fleet coming over the horizon in a twelve-second hall. Velocity starts it brighter; the wheel is the dynamics and widens the room; pressure drives the tube and the brass vowel." macros="Fury|Unrest|Snarl|Mass|Engine|Ash|Arena|Armada">
     <P id="noise_on" v="On"/>
@@ -9243,7 +9243,7 @@
     <P id="mac8_amt5" v="0.2"/>
     <P id="mac8_dest6" v="out_gain"/>
     <P id="mac8_amt6" v="0.0472"/>
-    <P id="out_gain" v="-0.2"/>
+    <P id="out_gain" v="-1.1"/>
   </Preset>
   <Preset name="Buried Giant" category="Cinematic" character="Heavy|Dark|Evolving" author="iisben" description="Something enormous breathing under the sand: an octave-down didgeridoo table, a drum skin rumbling on the input, a drone a fifth wide and grains read backwards, all wandering slowly. Velocity adds weight and opens the ladder; the wheel growls the tube and thickens the grains; pressure rattles the skin harder." macros="Fury|Unrest|Snarl|Mass|Rumble|Ash|Arena|Awakening">
     <P id="noise_on" v="On"/>
@@ -9310,7 +9310,7 @@
     <P id="mw_dest2" v="gran_mix"/>
     <P id="mw_amt2" v="0.4"/>
     <P id="at_dest2" v="flt_a_res"/>
-    <P id="at_amt2" v="0.3"/>
+    <P id="at_amt2" v="0.5"/>
     <P id="vel_dest1" v="sub_weight"/>
     <P id="vel_amt1" v="0.3"/>
     <P id="mw_dest1" v="tube_drive"/>
@@ -9396,7 +9396,9 @@
     <P id="mac5_dest3" v="res_stiff"/>
     <P id="mac5_amt3" v="0.3"/>
     <P id="mac5_dest4" v="res_mix"/>
-    <P id="mac5_amt4" v="0.15"/>
+    <P id="mac5_amt4" v="0.4"/>
+    <P id="mac5_dest5" v="res_bright"/>
+    <P id="mac5_amt5" v="0.5"/>
     <P id="noise_hiss" v="0"/>
     <P id="noise_crackle" v="0"/>
     <P id="noise_hum" v="0"/>
@@ -9434,7 +9436,7 @@
     <P id="mac8_amt5" v="0.05"/>
     <P id="mac8_dest6" v="out_gain"/>
     <P id="mac8_amt6" v="0.0778"/>
-    <P id="out_gain" v="-13.8"/>
+    <P id="out_gain" v="-9.6"/>
   </Preset>
   <Preset name="Abyssal Drop" category="Cinematic" character="Heavy|Dark|Huge" author="iisben" description="The sub drop: a sine-to-triangle tone with triode harmonics falls a full octave over two and a half seconds, darkening as it goes, so it reads on small speakers and shakes big ones. Velocity drives it harder and brighter; the wheel slows the fall and opens the room; pressure saturates." macros="Fury|Unrest|Snarl|Mass|Fall|Ash|Arena|Abyss">
     <P id="noise_on" v="On"/>
@@ -10408,7 +10410,7 @@
     <P id="mac8_amt4" v="0.104"/>
     <P id="mac8_dest5" v="sub_weight"/>
     <P id="mac8_amt5" v="0.2"/>
-    <P id="out_gain" v="-2.6"/>
+    <P id="out_gain" v="-4.1"/>
   </Preset>
   <Preset name="Choir of Ash" category="Cinematic" character="Vocal|Dark|Huge|Haunted" author="iisben" description="A dark choir the size of a canyon: the vox table singing an O that drifts toward U, an octave of grains above it and a drone below, in a fourteen-second hall. Velocity brightens the entry; the wheel is the crescendo, opening the vowel and filling in the grains; pressure lifts the formants and the resonance." macros="Fury|Unrest|Snarl|Mass|Vowel|Ash|Arena|Canyon">
     <P id="noise_on" v="On"/>
@@ -12139,7 +12141,7 @@
     <P id="mac2_dest3" v="lfo3_rate"/>
     <P id="mac2_amt3" v="0.292"/>
     <P id="mac2_dest4" v="gran_spray"/>
-    <P id="mac2_amt4" v="0.35"/>
+    <P id="mac2_amt4" v="0.45"/>
     <P id="mac2_dest5" v="vhs_wow"/>
     <P id="mac2_amt5" v="0.3"/>
     <P id="mac2_dest6" v="out_gain"/>
@@ -12204,7 +12206,7 @@
     <P id="mac8_amt5" v="0.05"/>
     <P id="mac8_dest6" v="out_gain"/>
     <P id="mac8_amt6" v="-0.1394"/>
-    <P id="out_gain" v="-0.1"/>
+    <P id="out_gain" v="0.3"/>
   </Preset>
   <Preset name="Black Sun" category="Cinematic" character="Aggressive|Dark|Dirty|Huge" author="iisben" description="The villain's theme: a dark-matter growl table through a starved tube, tape saturation and bit loss, a resonant ladder that snarls at random, and a dark eleven-second hall. Velocity opens it and saturates harder; the wheel tears the ladder open and crushes it; pressure snarls the resonance and drops the bits." macros="Fury|Unrest|Snarl|Mass|Grit|Ash|Arena|Eclipse">
     <P id="noise_on" v="On"/>
@@ -12692,7 +12694,7 @@
     <P id="mac8_amt5" v="0.3"/>
     <P id="mac8_dest6" v="out_gain"/>
     <P id="mac8_amt6" v="-0.0661"/>
-    <P id="out_gain" v="4.4"/>
+    <P id="out_gain" v="1.5"/>
   </Preset>
   <Preset name="Ion Bell" category="Keys" character="Metallic|Cold|Bright" author="iisben" description="The classic inharmonic FM bell: a sine bent at three and a half times its pitch, the index decaying with the ring so the clang settles into a pure tone, key-tracked so high notes stay glassy. Velocity strikes the clang harder; the wheel detunes the operator for slow beating; pressure holds the clang open." macros="Shine|Wobble|Warmth|Body|Clang|Tape|Room|Ionosphere">
     <P id="wt_table" v="Vessel"/>
@@ -13356,7 +13358,7 @@
     <P id="mac8_amt4" v="0.104"/>
     <P id="mac8_dest5" v="verb_size"/>
     <P id="mac8_amt5" v="0.1"/>
-    <P id="out_gain" v="-8.3"/>
+    <P id="out_gain" v="-8.5"/>
   </Preset>
   <Preset name="Temple Bowl" category="Keys" character="Haunted|Metallic|Evolving" author="iisben" description="A singing bowl: the ring modes of a thin bowl wall, each split into a slow-beating pair, struck softly and then rubbed by a hummed vocal table so it keeps singing while you hold. Velocity strikes harder; the wheel widens the beating and tilts it bright; pressure rubs harder." macros="Shine|Wobble|Warmth|Body|Rub|Tape|Room|Om">
     <P id="wt_table" v="Vocal - Simple Hum"/>
