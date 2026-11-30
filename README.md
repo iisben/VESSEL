@@ -10,7 +10,7 @@
 
 ## Cinematic Preset Demos
 
-Five raw single-instance renders straight out of VESSEL (48 kHz, no external FX or layering).
+Five raw single-instance renders straight out of VESSEL (48 kHz, no external FX or layering). They were recorded with the original bank, which is archived as loadable `.vessel` files in `Presets/Archive/`.
 
 > **Tip:** GitHub mutes embedded videos by default — click the speaker icon in any player to unmute.
 
@@ -46,7 +46,7 @@ https://github.com/user-attachments/assets/5147929c-6baf-45ee-9b01-439ebcf830f9
 |---|---|
 | ![IV · Space](docs/images/stage3.png) | ![V · Pressure](docs/images/stage4.png) |
 
-| Modulation (LFO & Expression Decks) | Preset Browser (116 Factory Presets) |
+| Modulation (LFO & Expression Decks) | Preset Browser |
 |---|---|
 | ![LFO Deck](docs/images/lfo.png) | ![Preset Browser](docs/images/browser.png) |
 
@@ -59,7 +59,7 @@ https://github.com/user-attachments/assets/5147929c-6baf-45ee-9b01-439ebcf830f9
 - **III · Shape:** Dual self-oscillating 64-bit ZDF filters, envelope follower, sub-carving Unmask filter, vowel/formant shaper, and an 8-mode physical-model resonator (string, tube, bell, bar, drum, plate, bowl, gong).
 - **IV · Space:** Front-to-back Z-depth delay, convolution body (built-in rooms + custom IRs), infinite-hold Black Hole reverb, and mono-safe Haas stereo width.
 - **V · Pressure & Output:** 3-band upward/downward OTT compression, sub-keyed ducker, mono-below crossover, exciter, soft clipper, and true-peak ceiling.
-- **Modulation & Workflow:** 8 named gain-compensated macros per preset, 3 drawable/warped LFOs, drag-and-drop routing, velocity / mod wheel / channel & polyphonic aftertouch / MPE, MIDI Learn, Lights Out mode, and 116 loudness-matched factory presets.
+- **Modulation & Workflow:** 8 named gain-compensated macros per preset, 3 drawable/warped LFOs, drag-and-drop routing, velocity / mod wheel / channel & polyphonic aftertouch / MPE, MIDI Learn, Lights Out mode, and 100 loudness-matched factory presets: 50 cinematic, 50 witch house and darkwave (see [PRESETS.md](PRESETS.md)).
 
 ---
 

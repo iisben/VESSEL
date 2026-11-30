@@ -1,8 +1,8 @@
-// VESSEL II — Stage 6 Closed-Loop 20-Preset Audio QA & 24-bit WAV Audition Exporter
+// VESSEL II — Stage 6 Closed-Loop Factory-Preset Audio QA & 24-bit WAV Audition Exporter
 // Headless C++20 binary (zero GUI, OpenGL, or OS audio-device dependencies).
 //
 // Usage:
-//   Vessel2PresetQA [--bank path/to/V2FlagshipBank.xml] [--audition-dir build/vessel2_qa/audition]
+//   Vessel2PresetQA [--bank path/to/FactoryBank.xml] [--audition-dir build/vessel2_qa/audition]
 //                   [--report build/vessel2_qa/preset_qa_report.txt] [--only substr] [--no-wav]
 #include "PluginProcessor.h"
 #include "Presets.h"
@@ -425,9 +425,12 @@ double spectralDistanceDb (const std::vector<double>& a, const std::vector<doubl
 //==============================================================================
 // Musical Showcase & Standardized QA MIDI Phrases
 //==============================================================================
+/** What a preset is for, whatever it sounds like: "Cine Bass" and "Dark Bass" are both a Bass. */
+juce::String roleOf (const FactoryPreset& p) { return p.category.fromLastOccurrenceOf (" ", false, false); }
+
 std::vector<NoteEv> auditionPhraseFor (const FactoryPreset& p)
 {
-    const auto cat = p.category;
+    const auto cat = roleOf (p);
     const bool mpe = presetPlain (p, v2_mpe_on) > 0.5f;
     const int ch1 = mpe ? 2 : 1;
     const int ch2 = mpe ? 3 : 1;
@@ -457,7 +460,7 @@ std::vector<NoteEv> auditionPhraseFor (const FactoryPreset& p)
             { 2.88, 0.94, 60, 0.90f, ch1 }
         };
     }
-    if (cat == "Pad")
+    if (cat == "Pad" || cat == "Vox" || cat == "Drone")
     {
         // Monumental minor-9th chord resolving to bVI maj7
         return {
@@ -494,7 +497,7 @@ std::vector<NoteEv> auditionPhraseFor (const FactoryPreset& p)
 
 std::vector<NoteEv> fourNoteChord110 (const FactoryPreset& p, double dur = 1.75)
 {
-    const bool isBass = (p.category == "Sub" || p.category == "Bass");
+    const bool isBass = (roleOf (p) == "Sub" || roleOf (p) == "Bass");
     const bool mpe = presetPlain (p, v2_mpe_on) > 0.5f;
     const float v110 = 110.0f / 127.0f;
     const int base = isBass ? 36 : 48;
@@ -508,7 +511,7 @@ std::vector<NoteEv> fourNoteChord110 (const FactoryPreset& p, double dur = 1.75)
 
 std::vector<NoteEv> sustainedNotePhrase (const FactoryPreset& p, double dur = 1.75)
 {
-    const bool isBass = (p.category == "Sub" || p.category == "Bass");
+    const bool isBass = (roleOf (p) == "Sub" || roleOf (p) == "Bass");
     const bool mpe = presetPlain (p, v2_mpe_on) > 0.5f;
     return { { 0.0, dur, isBass ? 36 : 48, 105.0f / 127.0f, mpe ? 2 : 1 } };
 }
@@ -526,14 +529,14 @@ std::vector<NoteEv> leadMelodyPhrase (const FactoryPreset& p)
 
 std::vector<NoteEv> macroEvalPhrase (const FactoryPreset& p)
 {
-    if (p.category == "Sub" || p.category == "Bass")
+    if (roleOf (p) == "Sub" || roleOf (p) == "Bass")
         return { { 0.00, 0.72, 36, 0.88f, 1 }, { 0.76, 0.72, 31, 0.88f, 1 } };
-    if (p.category == "Lead")
+    if (roleOf (p) == "Lead")
     {
         const int ch = presetPlain (p, v2_mpe_on) > 0.5f ? 2 : 1;
         return { { 0.00, 0.72, 60, 0.88f, ch }, { 0.76, 0.72, 67, 0.88f, ch } };
     }
-    if (p.category == "Pluck" || p.category == "Keys")
+    if (roleOf (p) == "Pluck" || roleOf (p) == "Keys")
     {
         const bool mpe = presetPlain (p, v2_mpe_on) > 0.5f;
         const int c1 = mpe ? 2 : 1, c2 = mpe ? 3 : 1, c3 = mpe ? 4 : 1;
@@ -659,24 +662,25 @@ int main (int argc, char** argv)
     else
     {
         parseErrors = PresetBank::factoryErrors();
-        presets = PresetBank::v2Flagship().all();
+        for (const auto& p : PresetBank::factory().all())
+            if (p.category != "Init") presets.push_back (p);   // Init is the engine's defaults, not a finished patch
     }
 
     bool overallPass = true;
     std::ostringstream rep;
     auto logLine = [&] (const std::string& s) { std::cout << s << "\n"; rep << s << "\n"; };
 
-    logLine ("=== VESSEL II — Stage 6 Flagship 20-Preset Closed-Loop Audio QA ===");
+    logLine ("=== VESSEL II — Stage 6 Factory-Preset Closed-Loop Audio QA ===");
     if (! parseErrors.isEmpty())
     {
         overallPass = false;
         logLine ("PARSE ERRORS (" + std::to_string (parseErrors.size()) + "):");
         for (const auto& e : parseErrors) logLine ("  - " + e.toStdString());
     }
-    if (onlyFilter.empty() && presets.size() != 20)
+    if (onlyFilter.empty() && presets.size() != 100)
     {
         overallPass = false;
-        logLine ("FAIL: Expected exactly 20 flagship presets, found " + std::to_string (presets.size()));
+        logLine ("FAIL: Expected exactly 100 presets, found " + std::to_string (presets.size()));
     }
 
     std::vector<PresetQaSummary> summaries;
@@ -760,12 +764,15 @@ int main (int argc, char** argv)
         auto melAudio = renderPhrase (pr, 2.4, leadMelodyPhrase (pr));
         auto melM = analyze (melAudio, 0.0, 2.2);
 
-        // Primary standardized chord/phrase RMS (4-note vel-110 chord for polyphonic, sustained C2 for mono sub/bass, melody for mono lead)
+        // Primary standardized chord/phrase RMS (4-note vel-110 chord for polyphonic, sustained C2 for mono sub/bass, melody for mono
+        // lead, re-struck stabs for keys and plucks: the RMS of one long-held chord would measure their decay, not their level)
         const bool isMono = (juce::roundToInt (presetPlain (pr, voice_mode)) != 0);
-        if (pr.category == "Sub" || pr.category == "Bass")
+        if (roleOf (pr) == "Sub" || roleOf (pr) == "Bass")
             s.chordRms = analyze (sustAudio, 0.0, 1.8).rmsDb;
-        else if (pr.category == "Lead" && isMono)
+        else if (roleOf (pr) == "Lead" && isMono)
             s.chordRms = melM.rmsDb;
+        else if (roleOf (pr) == "Pluck" || roleOf (pr) == "Keys")
+            s.chordRms = analyze (renderPhrase (pr, 1.75, macroEvalPhrase (pr)), 0.0, 1.55).rmsDb;
         else
             s.chordRms = analyze (chordAudio, 0.0, 1.8).rmsDb;
 

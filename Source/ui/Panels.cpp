@@ -882,7 +882,7 @@ HoverInfo Header::hoverInfoAt (juce::Point<int> pt) const
     if (keysArea().contains (pt))
         return { "Keyboard Piano", "Play notes directly on your computer keyboard (A-' white, W-P black). Press Z/X for octave and C/V for velocity.", {} };
     if (presetArea().reduced (26, 0).contains (pt))
-        return { "Preset Browser", "Click to browse all 116 loudness-matched factory presets by category and character tags.", {} };
+        return { "Preset Browser", "Click to browse the factory presets, 50 cinematic and 50 witch house and darkwave, by category and character tags.", {} };
 
     static const char* kLampTitles[4] { "Sub Status", "Loop Status", "Motor Status", "Clip Indicator" };
     static const char* kLampBodies[4] {
