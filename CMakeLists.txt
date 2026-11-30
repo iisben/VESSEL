@@ -188,6 +188,32 @@ if(VESSEL_BUILD_QA)
     juce::juce_recommended_lto_flags
     juce::juce_recommended_warning_flags)
 
+  # Offline render + analysis of the whole engine (aliasing, gain staging, zipper, clicks, DC):  VesselAudit --out build/audit
+  juce_add_console_app(VesselAudit PRODUCT_NAME "VesselAudit")
+  target_sources(VesselAudit PRIVATE
+    tools/VesselAudit.cpp
+    Source/Parameters.cpp
+    Source/Presets.cpp
+    Source/PluginProcessor.cpp
+    Source/dsp/Wavetable.cpp
+    Source/dsp/Tables.cpp)
+  target_include_directories(VesselAudit PRIVATE Source)
+  target_compile_definitions(VesselAudit PRIVATE
+    VESSEL_HEADLESS=1
+    VESSEL_TABLES_DIR="${CMAKE_SOURCE_DIR}/Wavetables"
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_USE_FLAC=1)
+  target_link_libraries(VesselAudit PRIVATE
+    VesselData
+    juce::juce_audio_processors
+    juce::juce_audio_formats
+    juce::juce_dsp
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_lto_flags
+    juce::juce_recommended_warning_flags)
+
   # Headless Stage 6 V2 Flagship 20-Preset Closed-Loop Audio QA & 24-bit WAV Audition Exporter
   juce_add_console_app(Vessel2PresetQA PRODUCT_NAME "Vessel2PresetQA")
   target_sources(Vessel2PresetQA PRIVATE

@@ -44,6 +44,7 @@ public:
 
     bool isActive() const noexcept { return state != State::idle || smoothOut > 1.0e-6f; }
     float currentLevel() const noexcept { return smoothOut; }
+    bool isAttacking() const noexcept { return state == State::attack; }
     void reset() noexcept
     {
         level = 0.0f;
@@ -118,6 +119,18 @@ public:
         smoothOut = level + cvCoef * (smoothOut - level);
         if (state == State::idle && smoothOut < 1.0e-6f) smoothOut = 0.0f;
         return smoothOut;
+    }
+
+    /** Held exactly still: the next getNextSample() would change nothing. */
+    bool isSteady() const noexcept
+    {
+        return state == State::sustain && juce::exactlyEqual(level, parameters.sustain) &&
+               juce::exactlyEqual(smoothOut, level + cvCoef * (smoothOut - level));
+    }
+    /** n samples at once, with exactly the result of n calls. */
+    void advance(int n) noexcept
+    {
+        for (int i = 0; i < n && !isSteady(); ++i) getNextSample();
     }
 
 private:
@@ -429,10 +442,29 @@ template <int L> struct LadderBank
         kt *= (1.0 - 0.08 * sag);
     }
 
-    void setLane(int l, double Gt, double kt, double driveT, int m, bool snap) noexcept
+    /** The driven input pair (gain d, makeup 1/sqrt(d)) sits inside the loop, so drive multiplies the loop gain by
+        sqrt(d). Divide it back out of k: resonance stays where it is set, drive only saturates, and the ladder
+        self-oscillates only above its own threshold (k = 4), never because of drive. That loop gain also used to pull
+        the passband down, so the makeup carries the difference (and k its inverse, which leaves the loop untouched):
+        drive with resonance stays as loud as patches were balanced for. */
+    static double driveNeutral(double& kt, double driveT) noexcept
     {
-        const double isdT = 1.0 / std::sqrt(std::max(driveT, 1.0e-6));
-        drvSag[l] = 0.5 + 0.5 * driveT * isdT;
+        const double sd = std::sqrt(std::max(1.0, driveT));
+        const double lossWas = sd * (1.0 + 0.55 * kt) * (1.0 + kt);
+        const double lossNow = (1.0 + sd * kt) * (sd + 0.55 * kt);
+        // saturation hides part of the small-signal difference: more of it the harder the drive and the weaker the loop
+        const double share = kt * kt / (kt * kt + kSatHides * (std::max(1.0, driveT) - 1.0) + 1.0e-9);
+        const double c = lossWas / (lossWas + share * (lossNow - lossWas));
+        kt /= sd * c;
+        return c;
+    }
+    static constexpr double kSatHides = 0.15;
+
+    void setLane(int l, double Gt, double kt, double driveT, int m, bool snap, double makeup = 1.0) noexcept
+    {
+        const double isd1 = 1.0 / std::sqrt(std::max(driveT, 1.0e-6));
+        const double isdT = isd1 * makeup;
+        drvSag[l] = 0.5 + 0.5 * driveT * isd1;
         if (snap || (std::abs(Gt - G[l]) <= 0.0006 * std::max(G[l], 1.0e-5) && std::abs(kt - k[l]) <= 0.002 &&
                      std::abs(driveT - drv[l]) <= 0.0005 * std::max(driveT, 1.0)))
         {
@@ -1521,6 +1553,7 @@ public:
         fresh = true;
         stealPending = false;
         pendingOff = false;
+        pendingKill = false;
         stealPos = 0;
         pendingNote = -1;
         pendingVel = 0.0f;
@@ -1551,6 +1584,7 @@ public:
             pendingNote = midiNote;
             pendingVel = vel;
             pendingOff = false;
+            pendingKill = false;
             pendingSnap = snapPitch;
             if (!stealPending)
             {
@@ -1563,6 +1597,7 @@ public:
 
         stealPending = false;
         pendingOff = false;
+        pendingKill = false;
         stealPos = 0;
         note = midiNote;
         velocity = vel;
@@ -1614,11 +1649,27 @@ public:
         ampEnv.noteOff();
         filtEnv.noteOff();
     }
+    /** All-sound-off: the same 4 ms raised-cosine fade a stolen voice gets, then silence instead of a new note. */
+    void kill() noexcept
+    {
+        if (!active) return;
+        pendingNote = note;
+        pendingVel = velocity;
+        pendingOff = false;
+        pendingKill = true;
+        if (!stealPending)
+        {
+            stealPending = true;
+            stealPos = 0;
+        }
+    }
     bool isActive() const noexcept { return active; }
     bool isFresh() const noexcept { return fresh; }
     int getNote() const noexcept { return stealPending ? pendingNote : note; }
     float getVelocity() const noexcept { return stealPending ? pendingVel : velocity; }
     float envLevel() const noexcept { return lastEnv; }
+    /** Rising (or about to restart): its level is still on the way up. */
+    bool isAttacking() const noexcept { return stealPending || ampEnv.isAttacking(); }
 
     bool gateHeld = false;
     uint32_t age = 0;
@@ -1889,9 +1940,17 @@ public:
                     fmY1 = fmY2 = 0.0f;
                     ampEnv.reset();
                     filtEnv.reset();
-                    ampEnv.noteOn();
-                    filtEnv.noteOn();
-                    if (lpgMode != 0)
+                    if (!pendingKill)
+                    {
+                        ampEnv.noteOn();
+                        filtEnv.noteOn();
+                    }
+                    else
+                    {
+                        vactrol.reset();
+                        vactrolVca.snap(0.0f);
+                    }
+                    if (lpgMode != 0 && !pendingKill)
                     {
                         vactrol.strike((double)(1.0f - velAmpLast + velAmpLast * velocity), true);
                         vactrolVca.snap(0.0f);
@@ -1904,6 +1963,7 @@ public:
                         filtEnv.noteOff();
                         pendingOff = false;
                     }
+                    pendingKill = false;
                     stealW = 0.0f;
                 }
             }
@@ -2014,6 +2074,10 @@ public:
         const auto resolvedWt = (wtLive && morphConst) ? wt.bank->resolveSlice(morph.cur, curMip, curWLower)
                                                        : WavetableBank::ResolvedSlice{};
 
+        const bool perSampleFiltEnv = stealPending; // read per control tick; only a steal restarts it mid-block
+        if (!perSampleFiltEnv) filtEnv.advance(m);
+        const bool ampSteady = !stealPending && ampEnv.isSteady();
+
         for (int i = 0; i < m; ++i)
         {
             float stealW = 1.0f;
@@ -2042,9 +2106,17 @@ public:
                     oscDc.reset();
                     ampEnv.reset();
                     filtEnv.reset();
-                    ampEnv.noteOn();
-                    filtEnv.noteOn();
-                    if (lpgMode != 0)
+                    if (!pendingKill)
+                    {
+                        ampEnv.noteOn();
+                        filtEnv.noteOn();
+                    }
+                    else
+                    {
+                        vactrol.reset();
+                        vactrolVca.snap(0.0f);
+                    }
+                    if (lpgMode != 0 && !pendingKill)
                     {
                         vactrol.strike((double)(1.0f - velAmpLast + velAmpLast * velocity), true);
                         vactrolVca.snap(0.0f);
@@ -2057,12 +2129,13 @@ public:
                         filtEnv.noteOff();
                         pendingOff = false;
                     }
+                    pendingKill = false;
                     stealW = 0.0f;
                 }
             }
 
-            const float env = ampEnv.getNextSample();
-            (void)filtEnv.getNextSample();
+            const float env = ampSteady ? ampEnv.currentLevel() : ampEnv.getNextSample();
+            if (perSampleFiltEnv) (void)filtEnv.getNextSample();
             const float vcaEnv = useVactrolVca ? vactrolVca.next() : env;
             lastEnv = vcaEnv;
             const float vg = velGain.next();
@@ -2166,7 +2239,7 @@ private:
     float fmY1 = 0.0f, fmY2 = 0.0f, fmEnvLevel = 0.0f, fmEnvMul = 0.999f, fmRatio = 1.0f, fmKey = 0.0f;
     int note = -1, pendingNote = -1, stealPos = 0, stealTotal = 768;
     float pendingVel = 0.0f;
-    bool active = false, fresh = true, stealPending = false, pendingOff = false, pendingSnap = false;
+    bool active = false, fresh = true, stealPending = false, pendingOff = false, pendingSnap = false, pendingKill = false;
 };
 
 //==============================================================================
@@ -2198,8 +2271,10 @@ public:
         }
         fltFade.prepare(osr, 10.0f);
         fltFade.snap(true);
-        polySmooth.prepare(osr, 12.0f);
-        polySmooth.snap(1.0f);
+        polyDown = 1.0f - std::exp(-(float)kSub / (kPolyDownMs * 0.001f * osr));
+        polyUp = 1.0f - std::exp(-(float)kSub / (kPolyUpMs * 0.001f * osr));
+        ladDcCoef = (1.0f - std::exp(-kTwoPi * kLadDcHz / baseSr)) / (float)kOs;
+        resetPolyGain();
         allOff();
     }
 
@@ -2217,6 +2292,7 @@ public:
             voices[(size_t)v].reset();
             ladA.resetLane(v);
             ladB.resetLane(v);
+            ladDc[v] = 0.0f;
             fbBank.resetLane(v);
             fbBank.setLane(v, 0.0, 1, true);
             lastCutA[v] = lastCutB[v] = -1.0f;
@@ -2224,10 +2300,33 @@ public:
         fbWasActive = false;
         railSag.reset();
         lastRailDroop = 0.0;
-        polySmooth.snap(1.0f);
+        resetPolyGain();
         stackSize = 0;
         sustain = false;
         std::fill(std::begin(sustained), std::end(sustained), false);
+    }
+
+    /** All notes off: every voice goes into its own release (hosts send this on stop, so it must not cut). */
+    void releaseAll() noexcept
+    {
+        clearHeld();
+        for (auto& v : voices)
+            if (v.isActive() && v.gateHeld)
+            {
+                v.release();
+                v.gateHeld = false;
+            }
+    }
+
+    /** All sound off: a 4 ms fade on every voice. */
+    void killAll() noexcept
+    {
+        clearHeld();
+        for (auto& v : voices)
+        {
+            v.kill();
+            v.gateHeld = false;
+        }
     }
 
     void tickIdle(int nOs) noexcept
@@ -2330,7 +2429,8 @@ public:
             railSag.beginControlBlock((double)vp[0].railSag, (double)vp[0].railTimeMs, ctrlSpanOs, lastRailDroop);
         }
         uint32_t activeMask = 0u;
-        float envSum = 0.0f;
+        float envSum = 0.0f, loadSum = 0.0f;
+        uint32_t newMask = 0u;
         bool anyLpgFilter = false;
         bool anyFbFilter = false;
         bool anyFbFm = false;
@@ -2349,6 +2449,8 @@ public:
             }
             activeMask |= (1u << v);
             envSum += voice.envLevel();
+            loadSum += voice.isAttacking() ? 1.0f : voice.envLevel();
+            if (voice.isFresh()) newMask |= (1u << v);
 
             if (isCtrlTick || voice.isFresh())
             {
@@ -2361,6 +2463,7 @@ public:
                 {
                     ladA.resetLane(v);
                     ladB.resetLane(v);
+                    ladDc[v] = 0.0f;
                     fbBank.resetLane(v);
                     voice.ladderSnap = false;
                     lastCutA[v] = lastCutB[v] = -1.0f;
@@ -2377,10 +2480,12 @@ public:
                 }
                 double gA = cachedGA[v], kA = 4.3 * (double)rA;
                 double gB = cachedGB[v], kB = 4.3 * (double)rB;
+                const double mkA = LadderBank<kVoices>::driveNeutral(kA, (double)drive);
+                const double mkB = LadderBank<kVoices>::driveNeutral(kB, (double)drive);
                 ladA.applyBiasSag(v, gA, kA);
                 ladB.applyBiasSag(v, gB, kB);
-                ladA.setLane(v, gA, kA, (double)drive, ctrlSpanOs, snap);
-                ladB.setLane(v, gB, kB, (double)drive, ctrlSpanOs, snap);
+                ladA.setLane(v, gA, kA, (double)drive, ctrlSpanOs, snap, mkA);
+                ladB.setLane(v, gB, kB, (double)drive, ctrlSpanOs, snap, mkB);
                 const float fbRaw = std::clamp(vp[(size_t)v].fbFilter, -1.0f, 1.0f);
                 const double targetFbG = (fbRaw >= 0.0f) ? (1.25 * (double)fbRaw) : (1.35 * (double)fbRaw);
                 fbBank.setLane(v, targetFbG, ctrlSpanOs, snap);
@@ -2394,18 +2499,21 @@ public:
         if (activeMask == 0u)
         {
             fltFade.snap(fltEffOn);
-            polySmooth.snap(1.0f);
+            resetPolyGain();
             railSag.decaySilent(n2);
             lastRailDroop = 0.0;
             return;
         }
 
-        // Smooth polyphonic headroom compensation: unity (1.0) for 1 voice,
-        // 1/sqrt(N) for chords (prevents bus clipping)
-        if (isCtrlTick) polySmooth.set(1.0f / std::sqrt(std::max(1.0f, envSum)));
+        // Polyphonic headroom: unity for 1 voice, 1/sqrt(N) for chords, held per voice. A new voice starts at
+        // the level of the chord it joins (its envelope is still rising, so count it at full level), which leaves
+        // no onset overshoot to be clipped; voices that already sound glide there slowly, so they do not pump.
+        if (isCtrlTick || newMask != 0u)
+            updatePolyGain(activeMask, newMask, envSum, loadSum, ctrlSpanOs, isCtrlTick);
 
         alignas(32) float osc[kVoices][kSub];
         alignas(32) float gain[kVoices][kSub];
+        alignas(32) float vsub[kVoices][kSub];
         alignas(32) float outA[kVoices][kSub];
         alignas(32) float outB[kVoices][kSub];
         float panL[kVoices]{}, panR[kVoices]{};
@@ -2425,7 +2533,8 @@ public:
             {
                 if ((activeMask & (1u << v)) == 0u) continue;
                 auto& voice = voices[(size_t)v];
-                voice.renderSamples(n2, osc[v], gain[v], sub);
+                std::fill_n(vsub[v], n2, 0.0f);
+                voice.renderSamples(n2, osc[v], gain[v], vsub[v]);
                 voice.pans(panL[v], panR[v]);
             }
 
@@ -2467,7 +2576,8 @@ public:
                 {
                     if ((activeMask & (1u << v)) == 0u) continue;
                     auto& voice = voices[(size_t)v];
-                    voice.renderSamples(n2, osc[v], gain[v], sub);
+                    std::fill_n(vsub[v], n2, 0.0f);
+                    voice.renderSamples(n2, osc[v], gain[v], vsub[v]);
                     voice.pans(panL[v], panR[v]);
                 }
             }
@@ -2477,7 +2587,8 @@ public:
                 {
                     if ((activeMask & (1u << v)) == 0u) continue;
                     auto& voice = voices[(size_t)v];
-                    voice.renderPreFbFm(n2, fbFmSlices[(size_t)v], gain[v], sub);
+                    std::fill_n(vsub[v], n2, 0.0f);
+                    voice.renderPreFbFm(n2, fbFmSlices[(size_t)v], gain[v], vsub[v]);
                     voice.pans(panL[v], panR[v]);
                 }
             }
@@ -2534,6 +2645,7 @@ public:
                                     if (useB) gB.resetLane(j);
                                 }
                                 lDcX1[j] = lDcY1[j] = lLpZ[j] = lFbSat[j] = 0.0;
+                                ladDc[v] = 0.0f;
                             }
                             osc[v][i] = oS;
                             osc8[j] = (double)oS;
@@ -2631,6 +2743,11 @@ public:
 
         if (runFilters)
         {
+            // The ladder's asymmetry makes DC that follows the note's level. Left in, the amp envelope gates it into a
+            // low thump on every note; take it out here, before the VCA.
+            for (int v = 0; v < kVoices; ++v)
+                if ((activeMask & (1u << v)) != 0u) blockLadderDc(filtered[v], n2, ladDc[v]);
+
             if (fltFade.settled(fltEffOn))
             {
                 if (!fltEffOn) filtered = osc;
@@ -2650,7 +2767,7 @@ public:
         // Accumulate active voices into stereo oversampled bus with smooth
         // polyphonic headroom scaling
         float pg[kSub];
-        for (int i = 0; i < n2; ++i) pg[i] = polySmooth.next();
+        fillRamp(polyRef, pg, n2);
 
         for (int v = 0; v < kVoices; ++v)
         {
@@ -2658,14 +2775,17 @@ public:
             const float pl = panL[v], pr = panR[v];
             const float* __restrict yv = filtered[v];
             const float* __restrict gv = gain[v];
+            const float* __restrict sv = vsub[v];
+            float pv[kSub];
+            fillRamp(polyGain[v], pv, n2);
             for (int i = 0; i < n2; ++i)
             {
-                const float s = yv[i] * gv[i] * pg[i];
+                const float s = yv[i] * gv[i] * pv[i];
                 bodyL[i] += s * pl;
                 bodyR[i] += s * pr;
+                sub[i] += sv[i] * pv[i];
             }
         }
-        for (int i = 0; i < n2; ++i) sub[i] *= pg[i];
 
         // Shared virtual analog power-rail droop (exact per-sample RC integration + headroom glue)
         railSag.processBus(bodyL, bodyR, sub, pg, n2);
@@ -2705,6 +2825,73 @@ public:
     float voiceVelocity(int v) const noexcept { return voices[(size_t)v].getVelocity(); }
 
 private:
+    void clearHeld() noexcept
+    {
+        stackSize = 0;
+        sustain = false;
+        std::fill(std::begin(sustained), std::end(sustained), false);
+    }
+
+    /** A ramp written out for whole base samples at a time, so block splits cannot round it differently. */
+    static void fillRamp(Ramp& r, float* __restrict out, int n) noexcept
+    {
+        if (r.inc == 0.0f)
+        {
+            std::fill_n(out, n, r.cur);
+            return;
+        }
+        const float inc = r.inc, step = (float)kOs * inc;
+        float cur = r.cur;
+        int i = 0;
+        for (; i + kOs <= n; i += kOs, cur += step)
+            for (int k = 0; k < kOs; ++k) out[i + k] = cur + (float)(k + 1) * inc;
+        for (; i < n; ++i) out[i] = (cur += inc);
+        r.cur = cur;
+    }
+
+    /** One-pole DC tracker at the base rate, subtracted at the oversampled rate. */
+    void blockLadderDc(float* __restrict y, int n, float& z) const noexcept
+    {
+        float dc = z;
+        for (int i = 0; i + kOs <= n; i += kOs)
+        {
+            static_assert(kOs == 4);
+            const float sum = (y[i] + y[i + 1]) + (y[i + 2] + y[i + 3]);
+            for (int k = 0; k < kOs; ++k) y[i + k] -= dc;
+            dc += ladDcCoef * (sum - (float)kOs * dc);
+        }
+        z = flushDenormal(dc);
+    }
+
+    void resetPolyGain() noexcept
+    {
+        for (auto& g : polyGain) g.snap(1.0f);
+        polyRef.snap(1.0f);
+    }
+
+    void updatePolyGain(uint32_t activeMask, uint32_t newMask, float envSum, float loadSum, int spanOs,
+                        bool isCtrlTick) noexcept
+    {
+        const float tHeld = 1.0f / std::sqrt(std::max(1.0f, envSum));
+        const float tRising = 1.0f / std::sqrt(std::max(1.0f, loadSum));
+        float pw = 0.0f, w = 0.0f;
+        for (int v = 0; v < kVoices; ++v)
+        {
+            if ((activeMask & (1u << v)) == 0u) continue;
+            const auto& voice = voices[(size_t)v];
+            const float target = voice.isAttacking() ? tRising : tHeld;
+            auto& g = polyGain[v];
+            if ((newMask & (1u << v)) != 0u)
+                g.snap(target);
+            else if (isCtrlTick)
+                g.to(g.cur + (target < g.cur ? polyDown : polyUp) * (target - g.cur), spanOs);
+            const float e = std::max(voice.envLevel(), 1.0e-3f);
+            pw += e * g.cur * g.cur;
+            w += e;
+        }
+        if (isCtrlTick) polyRef.to(std::sqrt(pw / std::max(w, 1.0e-6f)), spanOs);
+    }
+
     void pushNote(int note)
     {
         removeFromStack(note);
@@ -2760,7 +2947,13 @@ private:
     float lastCutA[kVoices]{}, lastCutB[kVoices]{};
     double cachedGA[kVoices]{}, cachedGB[kVoices]{};
     BypassFade fltFade;
-    Smooth polySmooth;
+    static constexpr float kPolyDownMs = 60.0f, kPolyUpMs = 150.0f;
+    Ramp polyGain[kVoices]; // each voice's own polyphonic headroom gain
+    Ramp polyRef;           // their power mean, what the rail model sees
+    float polyDown = 0.1f, polyUp = 0.05f;
+    static constexpr float kLadDcHz = 12.0f;
+    float ladDc[kVoices]{}; // each voice's tracked ladder DC
+    float ladDcCoef = 0.0004f;
     float osr = 192000.0f;
     int stack[128]{};
     float noteVel[128]{};
