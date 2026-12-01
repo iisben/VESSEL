@@ -579,7 +579,7 @@
     <P id="v2_tex_drive" v="0.38"/>
     <P id="clip_on" v="On"/>
     <P id="clip_ceiling" v="-1.0"/>
-    <P id="out_gain" v="-1.5"/>
+    <P id="out_gain" v="-2.6"/>
     <!-- Hero Macros 1-4 -->
     <P id="mac1_dest1" v="flt_a_cut"/>
     <P id="mac1_amt1" v="0.42"/>
@@ -828,7 +828,7 @@
     <P id="v2_tex_drive" v="0.36"/>
     <P id="clip_on" v="On"/>
     <P id="clip_ceiling" v="-1.0"/>
-    <P id="out_gain" v="1.4"/>
+    <P id="out_gain" v="0.6"/>
     <!-- Hero Macros 1-4 -->
     <P id="mac1_dest1" v="flt_a_cut"/>
     <P id="mac1_amt1" v="0.4"/>
@@ -954,7 +954,7 @@
     <P id="lfo2_amt1" v="0.18"/>
     <P id="clip_on" v="On"/>
     <P id="clip_ceiling" v="-1.0"/>
-    <P id="out_gain" v="2.5"/>
+    <P id="out_gain" v="0.4"/>
     <!-- Hero Macros 1-4 -->
     <P id="mac1_dest1" v="fm_index"/>
     <P id="mac1_amt1" v="0.55"/>
@@ -1076,7 +1076,7 @@
     <P id="lfo3_amt1" v="0.24"/>
     <P id="clip_on" v="On"/>
     <P id="clip_ceiling" v="-1.0"/>
-    <P id="out_gain" v="2.2"/>
+    <P id="out_gain" v="2.1"/>
     <!-- Hero Macros 1-4 -->
     <P id="mac1_dest1" v="verb_mix"/>
     <P id="mac1_amt1" v="0.36"/>
@@ -1210,7 +1210,7 @@
     <P id="lfo1_amt1" v="0.26"/>
     <P id="clip_on" v="On"/>
     <P id="clip_ceiling" v="-1.0"/>
-    <P id="out_gain" v="5.6"/>
+    <P id="out_gain" v="4.7"/>
     <!-- Hero Macros 1-4 -->
     <P id="mac1_dest1" v="gran_mix"/>
     <P id="mac1_amt1" v="0.46"/>
@@ -1563,7 +1563,7 @@
     <P id="v2_tex_drive" v="0.52"/>
     <P id="clip_on" v="On"/>
     <P id="clip_ceiling" v="-1.0"/>
-    <P id="out_gain" v="2.5"/>
+    <P id="out_gain" v="0.1"/>
     <!-- Hero Macros 1-4 -->
     <P id="mac1_dest1" v="fm_index"/>
     <P id="mac1_amt1" v="0.52"/>
@@ -2063,7 +2063,7 @@
     <P id="v2_organic_mono" v="On"/>
     <P id="clip_on" v="On"/>
     <P id="clip_ceiling" v="-1.0"/>
-    <P id="out_gain" v="2.2"/>
+    <P id="out_gain" v="0.2"/>
     <!-- Hero Macros 1-4 -->
     <P id="mac1_dest1" v="flt_a_cut"/>
     <P id="mac1_amt1" v="0.42"/>
@@ -2327,7 +2327,7 @@
     <P id="lfo1_amt2" v="0.24"/>
     <P id="clip_on" v="On"/>
     <P id="clip_ceiling" v="-1.0"/>
-    <P id="out_gain" v="2.2"/>
+    <P id="out_gain" v="1.5"/>
     <!-- Hero Macros 1-4 -->
     <P id="mac1_dest1" v="flt_a_cut"/>
     <P id="mac1_amt1" v="0.44"/>

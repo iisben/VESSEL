@@ -42,6 +42,7 @@ public:
         gateAtt = std::exp (-1.0f / (0.018f * sr));
         gateRel = std::exp (-1.0f / (0.110f * sr));
         amtR.reset(); floorR.reset();
+        fade.prepare (sr);
         reseed (seedVal);
     }
 
@@ -58,8 +59,9 @@ public:
             pinkState[c][0] = pinkState[c][1] = pinkState[c][2] = 0.0f;
         }
         voiceGate = 0.0f;
-        wowCur = azCur = 0.0f;
+        wowR.reset(); azR.reset();
         amtR.reset(); floorR.reset();
+        fade.snap (false);
         wasActive = false;
     }
 
@@ -79,11 +81,11 @@ public:
         {
             amtR.to (wantInstab ? p.amount : 0.0f, ctrlSpan);
             floorR.to (wantFloor ? p.thermalFloor : 0.0f, ctrlSpan);
-            wowCur = wowDrift.next (ctrlSpan);
-            azCur  = azDrift.next (ctrlSpan);
+            wowR.to (wowDrift.next (ctrlSpan), ctrlSpan);   // glided: a stepped delay is a click per control tick
+            azR.to (azDrift.next (ctrlSpan), ctrlSpan);
         }
 
-        const bool runInstab = wantInstab || amtR.cur > 1.0e-5f;
+        const bool runInstab = wantInstab || amtR.cur > 1.0e-5f || ! fade.settled (false);
         const bool runFloor  = wantFloor  || floorR.cur > 1.0e-5f || voiceGate > 1.0e-6f;
         if (! runInstab && ! runFloor && ! wantMono)
         {
@@ -120,16 +122,18 @@ public:
                 r[i] += thermLp[1].lowpass (thermHp[1].highpass (pink (1))) * gain;
             }
 
-            // 2. Subtle chassis/tape micro-instability (blended smoothly on the audio path)
-            if (amt > 1.0e-5f)
+            // 2. Subtle chassis/tape micro-instability. The amount sets the depth of the movement only; the path is
+            //    fully delayed whenever it runs, since mixing in the undelayed signal would comb-filter it.
+            const float wow = wowR.next(), az = azR.next();
+            if (runInstab)
             {
                 dl[0].push (l[i]);
                 dl[1].push (r[i]);
-                const float dL = std::max (1.0f, baseDelay + amt * (wowCur * modSpan - azCur * azSpan));
-                const float dR = std::max (1.0f, baseDelay + amt * (wowCur * modSpan + azCur * azSpan));
+                const float dL = std::max (1.0f, baseDelay + amt * (wow * modSpan - az * azSpan));
+                const float dR = std::max (1.0f, baseDelay + amt * (wow * modSpan + az * azSpan));
                 const float wl = dl[0].readHermite (dL);
                 const float wr = dl[1].readHermite (dR);
-                const float blend = std::min (1.0f, amt * 1.5f);
+                const float blend = fade.next (wantInstab);
                 l[i] += blend * (wl - l[i]);
                 r[i] += blend * (wr - r[i]);
             }
@@ -169,7 +173,8 @@ private:
     Rng rng { 0xA4A106u };
     Ramp amtR, floorR;
     float voiceGate = 0.0f, gateAtt = 0.99f, gateRel = 0.999f;
-    float wowCur = 0.0f, azCur = 0.0f;
+    Ramp wowR, azR;
+    BypassFade fade;
     bool wasActive = false;
 };
 
