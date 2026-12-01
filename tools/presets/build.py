@@ -30,13 +30,17 @@ def main():
         lv = json.load(open(lf)) if os.path.exists(lf) else {}
         lift = json.load(open(HERE + '/lift.json')) if os.path.exists(HERE + '/lift.json') else {}   # thin or short patches that read quiet in RMS, dB
         only = [a for a in sys.argv[2:] if not a.startswith('--')]
+        unknown = set(only) - {b['name'] for b in BANK}
+        if unknown: sys.exit(f'no such preset: {sorted(unknown)}')
         todo = [b for b in BANK if not only or b['name'] in only]
         for rnd in range(4):
             b = bench.Bench(out, exe)
             js = {p['name']: [b.add(p['name'], o + 8.0, [(o + a, l, n, .75) for a, l, n in bench.SPEC[bench.role_of(p['category'])]['phrase']]) for o in STARTS] for p in todo}
             b.run(); nxt = []
             for p in todo:
-                e = (-16.7 if bench.role_of(p['category']) == 'keys' or p['name'] in PERCUSSIVE else -16.0) + lift.get(p['name'], 0) - sum(bench.lufs(b.get(j)[int(o * bench.SR):]) for o, j in zip(STARTS, js[p['name']])) / len(STARTS); g = lv.get(p['name'], float(p['v']['out_gain']))
+                loud = [bench.lufs(b.get(j)[int(o * bench.SR):]) for o, j in zip(STARTS, js[p['name']])]
+                if min(loud) < -70: sys.exit(f"{p['name']} renders silent; levels not stored")
+                e = (-16.7 if bench.role_of(p['category']) == 'keys' or p['name'] in PERCUSSIVE else -16.0) + lift.get(p['name'], 0) - sum(loud) / len(loud); g = lv.get(p['name'], float(p['v']['out_gain']))
                 lv[p['name']] = round(min(12, max(-24, g + e)), 2)
                 if abs(e) > .12: nxt.append(p)
             for f in sum(js.values(), []): os.remove(f)

@@ -7,7 +7,7 @@
 - **Vel / MW / AT** are how far each source moves the timbre, in dB of level-normalised 1/3-octave spectrum. The pass mark is 1 dB.
 - Amounts are the share of the destination's full range that the source sweeps at maximum.
 - **Macros** are listed after each description in knob order: 1 tone, 2 character, 3 motion, 4 drive, 5 weight or width, 6 shade, 7 shape (attack, decay, release), 8 space.
-- The two banks this one replaced, and every one of their presets as a loadable `.vessel` file, are in `Presets/Archive/`.
+- The two banks this one replaced, and every one of their presets as a `.vessel` file, are backed up in `Presets/Archive/`.
 
 ## Init
 

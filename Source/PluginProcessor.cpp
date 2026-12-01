@@ -1680,8 +1680,21 @@ void VesselProcessor::setStateInformation (const void* data, int size)
         userIrFile = irPath.isNotEmpty() ? juce::File (irPath) : juce::File();
         userIrDirty = true;
     }
-    const int maxProg = std::max (0, getNumPrograms() - 1);
-    currentPreset.store (juce::jlimit (0, maxProg, (int) state.getProperty ("preset", 0)), std::memory_order_relaxed);
+    // The factory bank can change between versions, so the saved program number only counts if the preset it was saved
+    // under is still there. Name and category together: a new preset may reuse an old one's name.
+    const bool hasName = state.hasProperty ("presetName");
+    const auto savedName = state.getProperty ("presetName").toString(), savedCategory = state.getProperty ("presetCategory").toString();
+    int restoredProgram = 0;   // Init, when the sound is not in this bank
+    if (hasName)
+    {
+        const auto& all = PresetBank::factory().all();
+        const auto same = [&] (int i) { return juce::isPositiveAndBelow (i, (int) all.size())
+                                            && all[(size_t) i].name == savedName && all[(size_t) i].category == savedCategory; };
+        if (const int saved = (int) state.getProperty ("preset", 0); same (saved)) restoredProgram = saved;
+        else
+            for (int i = 0; i < (int) all.size(); ++i) if (same (i)) { restoredProgram = i; break; }
+    }
+    currentPreset.store (restoredProgram, std::memory_order_relaxed);
     torchOn = (bool) state.getProperty ("torch", false);
     activeAB.store (juce::jlimit (0, 1, (int) state.getProperty ("activeAB", 0)), std::memory_order_release);
     {
@@ -1692,7 +1705,8 @@ void VesselProcessor::setStateInformation (const void* data, int size)
     setXyLabels (state.getProperty ("xyLabelX", "TIMBRE").toString(), state.getProperty ("xyLabelY", "SPACE").toString());
     {
         const juce::ScopedLock sl (macroNameLock);
-        metaName = state.getProperty ("presetName", getProgramName (getCurrentProgram())).toString();
+        // the first version saved only a number, into a bank that is no longer compiled in; 0 was and is Init
+        metaName = hasName ? savedName : (int) state.getProperty ("preset", 0) == 0 ? getProgramName (0) : juce::String ("Saved Sound");
         metaAuthor = state.getProperty ("presetAuthor", "iisben").toString();
         metaCategory = state.getProperty ("presetCategory", "Init").toString();
         metaTags = state.getProperty ("presetTags", "").toString();
