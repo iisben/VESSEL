@@ -16,7 +16,8 @@ public:
     void prepare (float sampleRate)
     {
         sr = sampleRate;
-        env.reset(); envN = 0.0f; sampleCount = 0;
+        env.reset(); envN = 0.0f; sampleCount = 0; envAcc = 0.0f; primed = false;
+        detLp.setup (4000.0, 0.5, sr); detLp.reset();
         for (int c = 0; c < 2; ++c)
         {
             f[c].prepare ((double) sampleRate, true);
@@ -40,18 +41,24 @@ public:
         for (int i = 0; i < n; ++i)
         {
             const float lc = cutR.next(), dp = depthR.next(), rv = resR.next(), mix = mixR.next();
-            envN = std::min (1.0f, env.process (0.5f * (l[i] + r[i])) * 3.0f);
-            if ((sampleCount++ & 7u) == 0u)
-            {
-                const double fc = (double) fastExp2 (lc + dp * 7.0f * envN);
+            // detector band-limited first: rectifying the full band at the base rate folds its harmonics down to a slow,
+            // inharmonic ripple on the cutoff
+            envN = std::min (1.0f, env.process (detLp.lowpass (0.5f * (l[i] + r[i]))) * 3.0f);
+            envAcc += envN;
+            if ((sampleCount++ & (kHop - 1)) == 0u)
+            {   // the envelope is averaged over the hop and the coefficients glide across the next one, so neither its
+                // ripple nor the update steps fold back as inharmonic sidebands
+                const double fc = (double) fastExp2 (lc + dp * 7.0f * (primed ? envAcc * (1.0f / (float) kHop) : envN));
+                envAcc = 0.0f;
                 // Calibrated to match linear SVF Q = 0.6 + 9*res for existing presets (res <= 0.35),
                 // smoothly pushing above k = 2.0 into asymmetric dual-diode scream at high resonance.
                 const double rd = (double) rv;
                 const double r2 = rd * rd;
                 const double kRes = std::min (2.28, (2.0 - 1.0 / (0.6 + 9.0 * rd)) + 0.38 * r2 * r2);
                 const double drv = 1.0 + 0.65 * r2;
-                f[0].setup (fc, kRes, drv);
-                f[1].setup (fc, kRes, drv);
+                if (primed) { f[0].setupRamp (fc, kRes, drv, 2 * kHop); f[1].setupRamp (fc, kRes, drv, 2 * kHop); }
+                else        { f[0].setup (fc, kRes, drv);               f[1].setup (fc, kRes, drv); }
+                primed = true;
             }
             const float yl = (float) dc[0].process (f[0].process2x ((double) l[i]));
             const float yr = (float) dc[1].process (f[1].process2x ((double) r[i]));
@@ -61,9 +68,12 @@ public:
     }
 
 private:
-    float sr = 48000.0f, envN = 0.0f;
+    static constexpr int kHop = 8;
+    float sr = 48000.0f, envN = 0.0f, envAcc = 0.0f;
+    bool primed = false;
     uint64_t sampleCount = 0;
     EnvFollower env;
+    Svf detLp;
     SallenKeyCore f[2];
     DcBlocker dc[2];
     Ramp cutR, depthR, resR, mixR;
@@ -80,7 +90,8 @@ public:
     void prepare (float sampleRate)
     {
         sr = sampleRate;
-        env.reset(); lastCut = 0.0f; g1 = g2 = 1.0f; sampleCount = 0;
+        env.reset(); lastCut = 0.0f; g1.snap (1.0f); g2.snap (1.0f); sampleCount = 0;
+        depth = -1.0f; depthCoef = 1.0f - std::exp (-(float) kHop / (0.012f * sr));
         keyLp.reset();
         for (int c = 0; c < 2; ++c) { b1[c].reset(); b2[c].reset(); }
     }
@@ -98,20 +109,24 @@ public:
         for (int i = 0; i < n; ++i)
         {
             const float e = std::min (1.0f, env.process (keyLp.lowpass (key[i])) * 2.5f);
-            if ((sampleCount++ & 15u) == 0u)
-            {
-                lastCut = p.depthDb * e;
-                g1 = dbToGain (-lastCut);
-                g2 = dbToGain (-0.5f * lastCut);
+            if ((sampleCount++ & (kHop - 1)) == 0u)
+            {   // gains glide to the new cut across the hop: stepping them put a 3 kHz staircase on the body
+                depth = depth < 0.0f ? p.depthDb : depth + depthCoef * (p.depthDb - depth);
+                lastCut = depth * e;
+                g1.to (dbToGain (-lastCut), kHop);
+                g2.to (dbToGain (-0.5f * lastCut), kHop);
                 for (int c = 0; c < 2; ++c) { b1[c].setup (p.freq, 0.8f, sr); b2[c].setup (p.freq * 2.0f, 1.2f, sr); }
             }
-            l[i] = b2[0].bell (b1[0].bell (l[i], g1), g2);
-            r[i] = b2[1].bell (b1[1].bell (r[i], g1), g2);
+            const float a = g1.next(), b = g2.next();
+            l[i] = b2[0].bell (b1[0].bell (l[i], a), b);
+            r[i] = b2[1].bell (b1[1].bell (r[i], a), b);
         }
     }
 
 private:
-    float sr = 48000.0f, lastCut = 0.0f, g1 = 1.0f, g2 = 1.0f;
+    static constexpr int kHop = 16;
+    float sr = 48000.0f, lastCut = 0.0f, depth = -1.0f, depthCoef = 0.03f;
+    Ramp g1, g2;
     uint64_t sampleCount = 0;
     EnvFollower env;
     Svf keyLp, b1[2], b2[2];

@@ -354,8 +354,14 @@ void VesselProcessor::handleMidi (const juce::MidiMessage& m)
     else if (m.isAllNotesOff() || m.isAllSoundOff())
     {
         sustainHeld = false;
-        voices.allOff();
-        for (auto& ve : voiceExpr) ve = VoiceExprState {};
+        if (m.isAllSoundOff()) voices.killAll(); else voices.releaseAll();
+        for (auto& ve : voiceExpr)   // the voices still sound while they fade: hold their expression, do not jump it
+            if (ve.gateHeld)
+            {
+                const auto& mc = mpeCh[(size_t) juce::jlimit (1, 16, ve.channel)];
+                ve.latchedBend = mc.bendS; ve.latchedSlide = mc.slideS; ve.latchedPress = mc.pressS;
+                ve.latched = true; ve.gateHeld = false;
+            }
         tape.allReleased (tp);
         resonator.allOff();
         resMonoNote = -1;

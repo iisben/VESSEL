@@ -421,6 +421,7 @@ struct SallenKeyCore
     double baseSr = 48000.0;
     double G1 = 0.0, H1 = 1.0, G2 = 0.0, H2 = 1.0, alpha = 0.0;
     double kRes = 0.5, drive = 1.0, invSqrtDrive = 1.0;
+    double dG1 = 0.0, dG2 = 0.0, dkRes = 0.0;   // per-tick coefficient glide
     double s1 = 0.0, s2 = 0.0;
     Halfband2x os;
     bool use2x = true;
@@ -455,11 +456,24 @@ struct SallenKeyCore
         kRes = std::clamp (kIn, 0.0, 2.35);
         drive = std::clamp (driveIn, 1.0, 8.0);
         invSqrtDrive = 1.0 / std::sqrt (drive);
+        dG1 = dG2 = dkRes = 0.0;
+    }
+
+    /** As setup, but gliding there over the next nTicks core ticks (for coefficients updated at a control rate). */
+    void setupRamp (double cutoffHz, double kIn, double driveIn, int nTicks) noexcept
+    {
+        const double g1Was = G1, g2Was = G2, kWas = kRes;
+        setup (cutoffHz, kIn, driveIn);
+        const double inv = 1.0 / (double) std::max (1, nTicks);
+        dG1 = (G1 - g1Was) * inv; dG2 = (G2 - g2Was) * inv; dkRes = (kRes - kWas) * inv;
+        G1 = g1Was; G2 = g2Was; kRes = kWas;
     }
 
     /** Single core tick at the configured internal rate (strictly 3 bounded NR iterations). */
     inline double tickCore (double xIn) noexcept
     {
+        G1 += dG1; G2 += dG2; kRes += dkRes;
+        H1 = 1.0 - G1; H2 = 1.0 - G2; alpha = G2 * H1;
         // Subtle MS-20 OTA input stage soft rounding (exact unity slope at small signals)
         const double x = (kVin * invSqrtDrive) * fastTanhLadder (xIn * drive * kInvVin);
         const double S = G2 * (G1 * x + H1 * s1) + H2 * s2;
