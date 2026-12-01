@@ -943,7 +943,7 @@ void Header::paint (juce::Graphics& g)
     drawRule (g, a.getBottom(), a.getX(), a.getRight(), seamHi);
     g.setColour (frost);
     g.setFont (type::display (20.0f));
-    const auto name = proc.getProgramName (proc.getCurrentProgram());
+    const auto name = proc.currentPresetName();   // a project saved with an older bank keeps its own name
     g.drawText (name, a.reduced (26.0f, 0.0f), juce::Justification::centred, false);
     drawCaps (g, "preset", a.withY (a.getY() - 13.0f).withHeight (12.0f), 8.5f, pewter);
     {   // drop-down sigil after the name: violet and pointing up while the browser is open

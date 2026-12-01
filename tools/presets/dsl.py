@@ -44,7 +44,7 @@ def load_tables():
 
 SPECS, TABLES = load_specs(), load_tables()
 BANNED = ('moog', 'roland', 'juno', 'jupiter', 'prophet', 'korg', 'rhodes', 'wurli', 'fender', 'gibson', 'nord', 'serum', 'massive', 'vital',
-          'fairlight', 'sh101', 'ms20', 'fm8', 'diva', 'jp800', 'oberheim', 'yamaha', 'dx7', 'mellotron', 'hammond', 'leslie', 'solina', 'roniit', 'virus', '303')
+          'fairlight', 'sh101', 'ms20', 'fm8', 'diva', 'jp800', 'oberheim', 'yamaha', 'dx7', 'mellotron', 'hammond', 'leslie', 'solina', 'virus', '303')
 
 # everything off, neutral, mono-safe
 CLEAN = dict(

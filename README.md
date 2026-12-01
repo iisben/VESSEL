@@ -10,7 +10,7 @@
 
 ## Cinematic Preset Demos
 
-Five raw single-instance renders straight out of VESSEL (48 kHz, no external FX or layering). They were recorded with the original bank, which is archived as loadable `.vessel` files in `Presets/Archive/`.
+Five raw single-instance renders straight out of VESSEL (48 kHz, no external FX or layering). They were recorded with the original bank, which is kept as a backup in `Presets/Archive/`.
 
 > **Tip:** GitHub mutes embedded videos by default — click the speaker icon in any player to unmute.
 
