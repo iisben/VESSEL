@@ -882,7 +882,7 @@ HoverInfo Header::hoverInfoAt (juce::Point<int> pt) const
     if (keysArea().contains (pt))
         return { "Keyboard Piano", "Play notes directly on your computer keyboard (A-' white, W-P black). Press Z/X for octave and C/V for velocity.", {} };
     if (presetArea().reduced (26, 0).contains (pt))
-        return { "Preset Browser", "Click to browse all 116 loudness-matched factory presets by category and character tags.", {} };
+        return { "Preset Browser", "Click to browse the factory presets, 50 cinematic and 50 witch house and darkwave, by category and character tags.", {} };
 
     static const char* kLampTitles[4] { "Sub Status", "Loop Status", "Motor Status", "Clip Indicator" };
     static const char* kLampBodies[4] {
@@ -943,7 +943,7 @@ void Header::paint (juce::Graphics& g)
     drawRule (g, a.getBottom(), a.getX(), a.getRight(), seamHi);
     g.setColour (frost);
     g.setFont (type::display (20.0f));
-    const auto name = proc.getProgramName (proc.getCurrentProgram());
+    const auto name = proc.currentPresetName();   // a project saved with an older bank keeps its own name
     g.drawText (name, a.reduced (26.0f, 0.0f), juce::Justification::centred, false);
     drawCaps (g, "preset", a.withY (a.getY() - 13.0f).withHeight (12.0f), 8.5f, pewter);
     {   // drop-down sigil after the name: violet and pointing up while the browser is open

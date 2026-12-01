@@ -19,3 +19,6 @@ renders/
 # OS & logs
 .DS_Store
 *.log
+
+# Python
+__pycache__/

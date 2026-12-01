@@ -44,7 +44,7 @@ public:
     void reset()
     {
         rng.seed (baseSeed);
-        phase = 0.0; fadePos = 0.0f; done = false; smoothed = 0.0f; smoothPrimed = false;
+        phase = 0.0; fadePos = 0.0f; done = false; smoothed = 0.0f; smoothPrimed = false; readPrimed = false;
         held.store (rng.bip()); wanderA.store (rng.bip()); wanderB.store (rng.bip()); regenerateGlitch();
     }
 
@@ -55,6 +55,7 @@ public:
         if (mode == Retrig || mode == OneShot)
         {
             phase = 0.0; done = false; wrapped();
+            readPrimed = false;   // the restart has already moved the random shapes on
             fadePos = 0.0f;
         }
         else if (fromSilence) fadePos = 0.0f;
@@ -71,7 +72,6 @@ public:
             if (hostPlaying && p.mode == Free)   // retriggered LFOs keep the tempo rate but restart on the note
             {
                 const double target = std::fmod (ppq / p.beatsPerCycle, 1.0);
-                if (target < phase - 0.5) wrapped();   // follow the transport through a wrap
                 phase = target < 0.0 ? target + 1.0 : target;
             }
         }
@@ -81,6 +81,10 @@ public:
         if (p.mode == OneShot && (done || end >= 1.0)) { end = 0.99999; done = true; }
 
         const float ph = wrapPhase ((float) (end - std::floor (end)) + p.phaseOffset);
+        // The random shapes take their next value where the phase being read (offset included) wraps, and before it
+        // is read: one chunk late, Wander would jump back to the start of the segment it has just finished.
+        if (readPrimed && ph < shownPhase - 0.5f) wrapped();
+        readPrimed = true;
         float v = evaluate (ph, p.warp, p.shape, drawn);
         if (p.unipolar) v = 0.5f * (v + 1.0f);
 
@@ -105,7 +109,7 @@ public:
         else
         {
             phase = end;
-            while (phase >= 1.0) { phase -= 1.0; wrapped(); }
+            phase -= std::floor (phase);
         }
         shownPhase = ph;
         out = v;
@@ -192,7 +196,7 @@ private:
     Rng rng;
     double phase = 0.0, bpm = 120.0;
     float out = 0.0f, shownPhase = 0.0f, fadePos = 0.0f, smoothed = 0.0f;
-    bool done = false, smoothPrimed = false;
+    bool done = false, smoothPrimed = false, readPrimed = false;
     std::atomic<float> held { 0.0f }, wanderA { 0.0f }, wanderB { 0.0f };
     std::array<std::atomic<float>, kSteps> steps {};
     std::array<std::atomic<bool>, kSteps> stutter {};
