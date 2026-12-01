@@ -519,7 +519,7 @@ void resonatorLab()
         }
 }
 
-void lfoLab()
+bool lfoLab()   // false if a check failed
 {
     std::cout << "\n[lfo] movement options\n";
     dsp::WarpedLfo::Table tab;
@@ -572,6 +572,20 @@ void lfoLab()
         for (size_t i = 375; i < v.size(); ++i) { if (i10 < 0 && v[i] > -0.8f) i10 = (int) i; if (i90 < 0 && v[i] > 0.8f) { i90 = (int) i; break; } }
         std::cout << "  smooth 50 %: square rise 10-90 % in " << juce::String ((i90 - i10) * 64.0 / 48.0, 1) << " ms (tau 127 ms -> expect ~280 ms)\n";
     }
+    // wander: continuous through every cycle wrap, whatever the phase offset (a jump here is a click in the patch)
+    {
+        float worst = 0.0f;
+        for (float offset : { 0.0f, 0.25f, 0.5f, 0.9f })
+        {
+            dsp::WarpedLfo l (3);
+            dsp::WarpedLfo::Params p; p.rateHz = 0.5f; p.shape = dsp::WarpedLfo::Wander; p.phaseOffset = offset;
+            float last = l.advance (64, 48000.0f, p, tab, false, 0.0);
+            for (int c = 0; c < 45000; ++c) { const float v = l.advance (64, 48000.0f, p, tab, false, 0.0); worst = std::max (worst, std::abs (v - last)); last = v; }
+        }
+        std::cout << "  wander: largest step between chunks over 30 cycles x 4 phase offsets " << juce::String (worst, 5) << " (expect < 0.003)" << (worst < 0.003f ? "" : "  FAIL") << "\n";
+        if (worst >= 0.003f) return false;
+    }
+    return true;
 }
 
 //------------------------------------------------------------------------------
@@ -907,11 +921,12 @@ int main (int argc, char** argv)
     if (what == "all" || what == "phase")   coherence();
     if (what == "all" || what == "lowend")  lowend();
     if (what == "all" || what == "res")     resonatorLab();
-    if (what == "all" || what == "lfo")     lfoLab();
+    bool ok = true;
+    if (what == "all" || what == "lfo")     ok = lfoLab();
     if (what == "all" || what == "truepeak") truePeakLab();
     if (what == "all" || what == "fm")      fmLab();
     if (what == "tables")                   tablesLab();   // ~20 s: not part of "all"
     if (what == "tablechar")                tableCharacter();
     if (what == "all" || what == "cpu")     cpu();
-    return 0;
+    return ok ? 0 : 1;
 }

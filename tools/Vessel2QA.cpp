@@ -2248,6 +2248,20 @@ GateResult runGate6 (bool ciVmMode)
 //==============================================================================
 // GATE 7 — V1 Factory Preset & Stereo-Bass Snapshot
 //==============================================================================
+/** The bank VESSEL shipped with until November 2026, from Presets/Archive. Empty if the file is missing or damaged. */
+const PresetBank& v1Bank()
+{
+    static const PresetBank bank = []
+    {
+        juce::StringArray errors;
+        auto xml = juce::XmlDocument::parse (juce::File (VESSEL_V1_BANK));
+        if (xml == nullptr) return PresetBank();
+        auto b = PresetBank::fromXml (*xml, &errors);
+        return errors.isEmpty() ? b : PresetBank();
+    }();
+    return bank;
+}
+
 struct PresetMetrics
 {
     std::string name, category;
@@ -2325,10 +2339,16 @@ GateResult runGate7 (const fs::path& outDir, const fs::path& compareCsv)
     GateResult res { 7, "V1 Factory Preset & Stereo-Bass Snapshot", GateStatus::Pass, "", {} };
     constexpr double sr = 48000.0;
 
-    const auto& bank = PresetBank::factory().all();
-    // V1 factory presets only (V2 flagship presets are appended after them and verified by Vessel2PresetQA),
-    // so the locked V1 snapshot selection stays identical to the frozen Stage 3B baseline.
-    const size_t v1Count = bank.size() - std::min (bank.size(), (size_t) PresetBank::v2Flagship().size());
+    // The V1 bank is no longer compiled in, but sessions made with it must keep sounding the same: the locked snapshot
+    // is rendered from the archived file. The current bank is verified by Vessel2PresetQA.
+    const auto& bank = v1Bank().all();
+    const size_t v1Count = bank.size();
+    if (v1Count == 0)
+    {
+        res.status = GateStatus::Fail;
+        res.summary = std::string ("cannot read the archived V1 bank: ") + VESSEL_V1_BANK;
+        return res;
+    }
     // Pick up to 16 diverse presets: first of each category, then evenly spaced across the bank
     std::vector<size_t> selected;
     std::set<std::string> seenCat;
@@ -3085,7 +3105,7 @@ GateResult runStage4ControlPlaneQA (const fs::path& outDir)
         }
 
         // Lossless V1 -> V2 state migration across 4 diverse factory presets
-        const auto& bank = PresetBank::factory().all();
+        const auto& bank = v1Bank().all();
         const std::vector<size_t> testIdx { 0, std::min<size_t> (12, bank.size() - 1),
                                             std::min<size_t> (35, bank.size() - 1), std::min<size_t> (65, bank.size() - 1) };
         double maxMigDiffDb = 0.0;
@@ -3144,11 +3164,36 @@ GateResult runStage4ControlPlaneQA (const fs::path& outDir)
             maxMigDiffDb = std::max (maxMigDiffDb, std::abs (migRms - refM.rmsDb));
         }
 
+        // A session keeps the name it was saved under, and points at a program only if that preset is still in the bank.
+        // Edit the saved XML, so the number can disagree with the name as it does after the bank changes.
+        const auto restore = [&] (const FactoryPreset& pr, int savedIndex, bool withName)
+        {
+            auto src = makeProcessor (sr, 512);
+            src->applyPreset (pr);
+            juce::MemoryBlock bin;
+            src->getStateInformation (bin);
+            auto xml = juce::AudioProcessor::getXmlFromBinary (bin.getData(), (int) bin.getSize());
+            xml->setAttribute ("preset", savedIndex);
+            if (! withName) xml->removeAttribute ("presetName");
+            juce::AudioProcessor::copyXmlToBinary (*xml, bin);
+            auto dst = makeProcessor (sr, 512);
+            dst->setStateInformation (bin.getData(), (int) bin.getSize());
+            return std::make_pair (dst->currentPresetName(), dst->getCurrentProgram());
+        };
+        const auto& now = PresetBank::factory().all();
+        bool identityOk = true;
+        for (size_t i = 1; i < bank.size(); ++i)   // every archived preset, "Tine Memory" included: its name is in use again
+            identityOk = identityOk && restore (bank[i], (int) i, true) == std::make_pair (bank[i].name, 0);
+        identityOk = identityOk && restore (now[40], 40, true) == std::make_pair (now[40].name, 40)
+                                && restore (now[40], 7, true) == std::make_pair (now[40].name, 40)
+                                && restore (bank[40], 40, false) == std::make_pair (juce::String ("Saved Sound"), 0);
+
         tmpDir.deleteRecursively();
-        const bool ok = roundtripOk && v2ResetOk && (maxMigDiffDb <= 0.05);
+        const bool ok = roundtripOk && v2ResetOk && identityOk && (maxMigDiffDb <= 0.05);
         record ("V2 Preset & V1 Migration", ok,
                 "V2 roundtrip=" + std::string (roundtripOk ? "OK" : "FAIL")
                 + ", V1->V2 reset=" + std::string (v2ResetOk ? "OK" : "FAIL")
+                + ", preset identity=" + std::string (identityOk ? "OK" : "FAIL")
                 + ", maxRMSdiff=" + fmt (maxMigDiffDb, 4) + "dB (lim<=0.05)");
     }
 

@@ -52,10 +52,9 @@ if(APPLE AND TARGET Vessel_AU)
     VERBATIM)
 endif()
 
-# Factory preset banks (V1 + V2 Flagship), compiled in
+# Factory preset bank, compiled in (built from tools/presets)
 juce_add_binary_data(VesselData SOURCES
-  Presets/FactoryBank.xml
-  Presets/V2FlagshipBank.xml)
+  Presets/FactoryBank.xml)
 set_target_properties(VesselData PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 
 target_sources(Vessel PRIVATE
@@ -169,6 +168,7 @@ if(VESSEL_BUILD_QA)
   target_compile_definitions(Vessel2QA PRIVATE
     VESSEL_HEADLESS=1
     VESSEL_TABLES_DIR="${CMAKE_SOURCE_DIR}/Wavetables"
+    VESSEL_V1_BANK="${CMAKE_SOURCE_DIR}/Presets/Archive/2026-11-30-original-banks/FactoryBank.xml"
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
@@ -214,7 +214,33 @@ if(VESSEL_BUILD_QA)
     juce::juce_recommended_lto_flags
     juce::juce_recommended_warning_flags)
 
-  # Headless Stage 6 V2 Flagship 20-Preset Closed-Loop Audio QA & 24-bit WAV Audition Exporter
+  # Batch preset renderer for the bank authoring scripts:  tools/presets/bench.py
+  juce_add_console_app(PresetBench PRODUCT_NAME "PresetBench")
+  target_sources(PresetBench PRIVATE
+    tools/PresetBench.cpp
+    Source/Parameters.cpp
+    Source/Presets.cpp
+    Source/PluginProcessor.cpp
+    Source/dsp/Wavetable.cpp
+    Source/dsp/Tables.cpp)
+  target_include_directories(PresetBench PRIVATE Source)
+  target_compile_definitions(PresetBench PRIVATE
+    VESSEL_HEADLESS=1
+    VESSEL_TABLES_DIR="${CMAKE_SOURCE_DIR}/Wavetables"
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    JUCE_USE_FLAC=1)
+  target_link_libraries(PresetBench PRIVATE
+    VesselData
+    juce::juce_audio_processors
+    juce::juce_audio_formats
+    juce::juce_dsp
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_lto_flags
+    juce::juce_recommended_warning_flags)
+
+  # Headless Stage 6 Factory-Preset Closed-Loop Audio QA & 24-bit WAV Audition Exporter
   juce_add_console_app(Vessel2PresetQA PRODUCT_NAME "Vessel2PresetQA")
   target_sources(Vessel2PresetQA PRIVATE
     tools/Vessel2PresetQA.cpp

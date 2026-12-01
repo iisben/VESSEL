@@ -176,25 +176,26 @@ double distance (const std::vector<double>& a, const std::vector<double>& b, con
 //==============================================================================
 struct Note { double at, len; int note; float vel; };
 
-/** Audition phrase per category (seconds, notes). */
+/** Audition phrase per category (seconds, notes). "Cine Bass" and "Dark Bass" are both a Bass. */
 std::vector<Note> phraseFor (const juce::String& category, float vel)
 {
-    if (category == "Sub" || category == "Bass")
+    const auto role = category.fromLastOccurrenceOf (" ", false, false);
+    if (role == "Sub" || role == "Bass")
         return { { 0.0, 0.9, 33, vel }, { 1.0, 0.45, 33, vel }, { 1.5, 0.45, 36, vel }, { 2.0, 1.8, 28, vel },
                  { 4.0, 0.9, 31, vel }, { 5.0, 0.45, 33, vel }, { 5.5, 1.5, 26, vel } };
-    if (category == "Lead")
+    if (role == "Lead")
         return { { 0.0, 0.8, 72, vel }, { 0.9, 0.4, 75, vel }, { 1.4, 1.2, 79, vel }, { 2.8, 0.4, 77, vel },
                  { 3.3, 0.4, 75, vel }, { 3.8, 2.2, 72, vel } };
-    if (category == "Keys" || category == "Pluck")
+    if (role == "Keys" || role == "Pluck")
         return { { 0.0, 0.5, 60, vel }, { 0.0, 0.5, 63, vel }, { 0.0, 0.5, 67, vel }, { 0.75, 0.3, 70, vel },
                  { 1.25, 0.5, 58, vel }, { 1.25, 0.5, 62, vel }, { 1.25, 0.5, 65, vel }, { 2.0, 0.3, 74, vel },
                  { 2.5, 0.5, 56, vel }, { 2.5, 0.5, 60, vel }, { 2.5, 0.5, 63, vel }, { 3.25, 0.3, 67, vel },
                  { 3.75, 1.5, 55, vel }, { 3.75, 1.5, 58, vel }, { 3.75, 1.5, 62, vel } };
-    if (category == "Cinematic")
+    if (role == "Cinematic" || role == "Impact")
         // a low power chord held, a darker one under it, then 2.2 s of tail: braams, swells and hits all need room
         return { { 0.0, 3.0, 36, vel }, { 0.0, 3.0, 43, vel }, { 0.0, 3.0, 48, vel },
                  { 3.3, 2.5, 32, vel }, { 3.3, 2.5, 39, vel }, { 3.3, 2.5, 44, vel } };
-    // Pad, Drone, Texture, FX, Init: a held minor chord, then a second voicing
+    // Pad, Vox, Drone, Texture, FX, Init: a held minor chord, then a second voicing
     return { { 0.0, 3.4, 48, vel }, { 0.0, 3.4, 55, vel }, { 0.0, 3.4, 63, vel },
              { 3.6, 2.6, 46, vel }, { 3.6, 2.6, 53, vel }, { 3.6, 2.6, 62, vel } };
 }
@@ -437,10 +438,10 @@ void snapshots (const juce::File& outDir)
     ve->aimTorch (std::nullopt);
     ve->setTorch (false);
 
-    // the largest category, where the grid switches to four columns
+    // the largest category
     const auto& all = PresetBank::factory().all();
     for (size_t i = 0; i < all.size(); ++i)
-        if (all[i].category == "Cinematic") { proc.setCurrentProgram ((int) i); break; }
+        if (all[i].category == "Cine Pad") { proc.setCurrentProgram ((int) i); break; }
     ve->showBrowser (true);
     shot ("browser_cinematic");
     ve->showBrowser (false);
