@@ -732,8 +732,8 @@ void VesselProcessor::applyExpression()
     }
 }
 
-/** The eight macros (first 4 are Hero Performance Macros): amount × knob on each routed destination. Applied after
-    expression and before XY & LFOs, so a macro can drive V1 targets, V2 organic/texture/FX, and LFO rate/warp. */
+/** The eight macros: amount × knob on each routed destination. Applied after expression and before the XY pad
+    and the LFOs, so a macro can move any parameter, including LFO rate and warp. */
 void VesselProcessor::applyMacros()
 {
     for (int m = 0; m < kNumMacros; ++m)

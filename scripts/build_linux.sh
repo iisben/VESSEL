@@ -51,7 +51,7 @@ cmake --build "${BUILD_DIR}" --config Release --parallel \
   --target Vessel_VST3 Vessel_Standalone Vessel2QA Vessel2PresetQA
 
 if [[ "${SKIP_QA}" != "1" ]]; then
-  echo "==> Running 8-Gate DSP & Control-Plane QA..."
+  echo "==> Running the DSP and preset tests..."
   "${BUILD_DIR}/Vessel2QA_artefacts/Release/Vessel2QA" --strict --stage4-qa
 
   echo "==> Running 20-Preset Audio QA..."

@@ -115,7 +115,7 @@
 | **Choir of Wires** | Vocal, Metallic, Haunted | Vowel +35%, Ladder A Cutoff +15% | WT Morph +25% | Formant Shift +30%, Formant Res +30% | −16.6 | −8.5 | −9.3 | 5.8 / 2.2 / 3.8 |
 | **Flesh Siren** | Aggressive, Dirty, Detuned | Tube Drive +30%, Ladder Env Amt +20% | WT Morph +30%, Ladder A Res +25% | WT Pulse Width +40% | −16.1 | −9.8 | −9.5 | 2.7 / 9.5 / 1.4 |
 | **Tape Ghost** | Tape, Soft, Haunted | Tape Age −30%, WT Morph +15% | Tube Drive +40%, Wow +50% | Ladder A Cutoff +30% | −16.0 | −9.9 | −4.4 | 2.5 / 5.9 / 2.4 |
-| **Neon Funeral** | Bright, Cold, Pulsing | Ladder A Cutoff +20%, Ladder Env Amt +20% | Tube Drive +45%, LFO 1 Warp +50% | Exciter Amount +50% | −17.8 | −10.1 | −2.7 | 9.2 / 4.5 / 2.5 |
+| **Argon Funeral** | Bright, Cold, Pulsing | Ladder A Cutoff +20%, Ladder Env Amt +20% | Tube Drive +45%, LFO 1 Warp +50% | Exciter Amount +50% | −17.8 | −10.1 | −2.7 | 9.2 / 4.5 / 2.5 |
 | **Hollow Reed** (resonator: Tube) | Hollow, Vocal, Airy | Res Brightness +35%, Res Input +30% | Tube Drive +45%, Res Input +40% | Res Brightness +40%, Tape Hiss +40% | −16.8 | −9.9 | −1.0 | 4.0 / 4.0 / 7.5 |
 | **Orbital Brass** | Huge, Warm, Bright | Ladder Env Amt +30%, FM Env +30% | FM Index +40%, Ladder A Cutoff +30% | FM Feedback +45%, Tube Drive +35% | −16.7 | −9.6 | −4.7 | 3.1 / 4.8 / 3.9 |
 
@@ -124,7 +124,7 @@
 - **Choir of Wires**: A talking voice table through formants and an old TV speaker. Velocity moves the vowel; the wheel morphs the voice; pressure shifts the formants up and sharpens them. *Macros: Bite · Vibe · Heat · Body · Vowel · Breath · Space · Possessed.*
 - **Flesh Siren**: A gliding screamer table through a hot pentode and a sagging supply, with a resonant envelope. Velocity drives the tube; the wheel morphs the scream brighter and adds resonance; pressure narrows the pulse. *Macros: Bite · Vibe · Heat · Body · Scream · Breath · Space · Siren.*
 - **Tape Ghost**: A soft flute on a warbling, worn tape, set back in the room. Velocity freshens the tape; the wheel warms it with the tube and adds wow; pressure opens the ladder. *Macros: Bite · Vibe · Heat · Body · Breath · Breath · Space · Haunting.*
-- **Neon Funeral**: A hard-synced table gated by a sixteenth-note square in the ladder. Velocity opens the gate; the wheel drives the tube and skews the gate; pressure adds air. *Macros: Bite · Vibe · Heat · Body · Gate · Breath · Space · Afterglow.*
+- **Argon Funeral**: A hard-synced table gated by a sixteenth-note square in the ladder. Velocity opens the gate; the wheel drives the tube and skews the gate; pressure adds air. *Macros: Bite · Vibe · Heat · Body · Gate · Breath · Space · Afterglow.*
 - **Hollow Reed**: A closed bore blown by breath: hiss and a soft saw drive the tube's odd harmonics, legato so the bore glides with the voice, and a breath tremolo fades in on long notes. Velocity brightens the reed and blows harder; the wheel drives the tube and adds breath; pressure opens the reed and the hiss. *Macros: Bite · Vibe · Heat · Body · Breath · Breath · Space · Shakuhachi.*
 - **Orbital Brass**: Brass from a brass table with an operator in unison on top: the ladder swells open over a quarter second, the index rides the dynamics, and a horn vibrato arrives after a second of holding. Velocity sets how hard the attack speaks; the wheel is the dynamics (index and ladder); pressure adds rasp. *Macros: Bite · Vibe · Heat · Body · Index · Breath · Space · Orbit.*
 

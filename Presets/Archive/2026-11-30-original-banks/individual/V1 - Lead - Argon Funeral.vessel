@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<VesselPreset version="1" name="Neon Funeral" author="iisben" category="Lead" tags="Bright|Cold|Pulsing" description="A hard-synced table gated by a sixteenth-note square in the ladder. Velocity opens the gate; the wheel drives the tube and skews the gate; pressure adds air." macros="Bite|Vibe|Heat|Body|Gate|Breath|Space|Afterglow" xyX="TIMBRE" xyY="SPACE">
+<VesselPreset version="1" name="Argon Funeral" author="iisben" category="Lead" tags="Bright|Cold|Pulsing" description="A hard-synced table gated by a sixteenth-note square in the ladder. Velocity opens the gate; the wheel drives the tube and skews the gate; pressure adds air." macros="Bite|Vibe|Heat|Body|Gate|Breath|Space|Afterglow" xyX="TIMBRE" xyY="SPACE">
   <P id="wt_level" v="0.7" />
   <P id="wt_morph" v="0.78" />
   <P id="flt_a_cut" v="1200" />

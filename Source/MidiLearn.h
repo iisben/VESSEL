@@ -7,10 +7,10 @@
 
 namespace vessel
 {
-/** Lock-free MIDI CC Learn map shared safely between the audio thread and the message thread.
-    - Audio thread: reads/writes only `std::atomic` slots (zero locks, zero allocations, zero I/O).
-    - Message thread: arms/cancels learning, clears/binds CCs, and persists mappings to
-      `<userApplicationDataDirectory>/VESSEL_II/midi_learn.xml` (cross-platform: macOS, Windows, Linux). */
+/** MIDI Learn map, shared by the audio thread and the message thread.
+    The audio thread only touches atomics (no locks, allocation or file access). The message thread arms and
+    cancels learning, binds and clears CCs, and saves the map to
+    `<userApplicationDataDirectory>/VESSEL_II/midi_learn.xml`. */
 class MidiLearnMap
 {
 public:
@@ -28,7 +28,7 @@ public:
         return cc >= 0 && cc < 120 && cc != 64;
     }
 
-    /** Cross-platform user data directory for VESSEL II (never hardcoded OS paths). */
+    /** Where settings are kept. The folder is still called VESSEL_II so existing settings are found. */
     static juce::File defaultAppDataDir()
     {
         return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)

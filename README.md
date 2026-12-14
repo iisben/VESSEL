@@ -2,97 +2,99 @@
 
 [![Latest Release](https://img.shields.io/github/v/release/iisben/VESSEL?color=8b5cf6&label=Latest%20Release)](https://github.com/iisben/VESSEL/releases/latest)
 
-[**Download Latest Release — v2.0.5 (macOS Universal · Windows x64 · Linux x86_64)**](https://github.com/iisben/VESSEL/releases/latest) · [**All Releases**](https://github.com/iisben/VESSEL/releases)
+[**Download the latest release (v2.0.5): macOS Universal, Windows x64, Linux x86_64**](https://github.com/iisben/VESSEL/releases/latest) · [All releases](https://github.com/iisben/VESSEL/releases)
 
-**A dark 5-stage synthesizer and effects rack built for cinematic scores, trailers, IDM, witch house, and heavy modern bass design.** You start with a phase-locked dual sub, wavetables, FM, drone, noise, and granular textures, then sculpt the signal through five dedicated stages — **Source → Ruin → Shape → Space → Pressure** — ending in a tight mono low end and true-peak ceiling so every patch comes out mix-ready. It runs as a VST3, AU (macOS), or standalone app.
+VESSEL is a dark polyphonic synth with its effects built in, aimed at film and trailer music, IDM, witch house and heavy bass. The sound starts in a sub oscillator pair, a wavetable oscillator, FM, a drone, noise and a granular looper, then runs through five sections: **Source → Ruin → Shape → Space → Pressure**. The last one keeps the low end mono and the output under a true-peak ceiling. It runs as a VST3, an AU (macOS) or a standalone app.
 
-![VESSEL — I · Source stage with reactive backdrop and 3D knobs](docs/images/stage0_fm.png)
+![VESSEL, Source section](docs/images/stage0_fm.png)
 
-## Cinematic Preset Demos
+## Demos
 
-Five raw single-instance renders straight out of VESSEL (48 kHz, no external FX or layering). They were recorded with the original bank, which is kept as a backup in `Presets/Archive/`.
+Five single-instance renders, 48 kHz, no outside effects or layering. They were recorded with the original preset bank, which is kept in `Presets/Archive/`.
 
-> **Tip:** GitHub mutes embedded videos by default — click the speaker icon in any player to unmute.
+> GitHub mutes embedded videos. Click the speaker icon in a player to hear it.
 
-### 1. Cathedral Organ — *Monumental Organ*
+### 1. Cathedral Organ
 
 https://github.com/user-attachments/assets/07af5b67-76d8-41ce-b92d-2d9a846cfede
 
-### 2. Titan Horn — *Cinematic Brass*
+### 2. Titan Horn
 
 https://github.com/user-attachments/assets/f78396d7-5f12-4244-a275-57bb8f9d1e2b
 
-### 3. War Taiko — *Trailer Percussion*
+### 3. War Taiko
 
 https://github.com/user-attachments/assets/3435c216-ee33-42ca-9bee-d8499a7918c6
 
-### 4. Choir of Ash — *Dark Choir Pad*
+### 4. Choir of Ash
 
 https://github.com/user-attachments/assets/020aba28-49af-4a02-9fdf-6d9cb702a902
 
-### 5. Monument — *Anthem Pad*
+### 5. Monument
 
 https://github.com/user-attachments/assets/5147929c-6baf-45ee-9b01-439ebcf830f9
 
 ---
 
-## Modules & Interface
+## Sections
 
 | II · Ruin (Tilt, Tube, Bias, Crush, VHS, Motor) | III · Shape (Ladders, Follower, Unmask, Vox, Resonator) |
 |---|---|
 | ![II · Ruin](docs/images/stage1.png) | ![III · Shape](docs/images/stage2_gong.png) |
 
-| IV · Space (Depth, Body, Black Hole, Haas) | V · Pressure (Multiband OTT, Ducker) |
+| IV · Space (Depth, Body, Black Hole, Haas) | V · Pressure (Multiband, Ducker) |
 |---|---|
 | ![IV · Space](docs/images/stage3.png) | ![V · Pressure](docs/images/stage4.png) |
 
-| Modulation (LFO & Expression Decks) | Preset Browser |
+| Modulation (LFOs and expression) | Preset browser |
 |---|---|
-| ![LFO Deck](docs/images/lfo.png) | ![Preset Browser](docs/images/browser.png) |
+| ![LFOs](docs/images/lfo.png) | ![Preset browser](docs/images/browser.png) |
 
 ---
 
-## Features
+## What's in it
 
-- **I · Source:** Phase-locked dual sub oscillators, wavetable engine with 379 bundled CC0 wavetables (Echo Sound Works Core Tables), through-zero 2-op FM, cinematic drone, dust/vinyl noise, and a freeze/stutter granular looper.
-- **II · Ruin:** Tilt EQ, 3-topology tube saturation (Triode, Pentode, Starved) with power-supply sag, bit/rate crusher, VHS wow/flutter/dropouts, and a playable tape-stop motor.
-- **III · Shape:** Dual self-oscillating 64-bit ZDF filters, envelope follower, sub-carving Unmask filter, vowel/formant shaper, and an 8-mode physical-model resonator (string, tube, bell, bar, drum, plate, bowl, gong).
-- **IV · Space:** Front-to-back Z-depth delay, convolution body (built-in rooms + custom IRs), infinite-hold Black Hole reverb, and mono-safe Haas stereo width.
-- **V · Pressure & Output:** 3-band upward/downward OTT compression, sub-keyed ducker, mono-below crossover, exciter, soft clipper, and true-peak ceiling.
-- **Modulation & Workflow:** 8 named gain-compensated macros per preset, 3 drawable/warped LFOs, drag-and-drop routing, velocity / mod wheel / channel & polyphonic aftertouch / MPE, MIDI Learn, Lights Out mode, and 100 loudness-matched factory presets: 50 cinematic, 50 witch house and darkwave (see [PRESETS.md](PRESETS.md)).
+- **I · Source:** two phase-locked sub oscillators, a wavetable oscillator with 379 CC0 tables (Echo Sound Works Core Tables), through-zero FM, a six-partial drone, dust and vinyl noise, and a granular looper that can freeze and stutter.
+- **II · Ruin:** tilt EQ, tube saturation (triode, pentode, starved) with supply sag, a bit and sample-rate crusher, VHS wow, flutter and dropouts, and a tape-stop motor you can play.
+- **III · Shape:** two self-oscillating ladder filters, an envelope-follower filter, Unmask (a filter that clears space for the sub), a vowel filter, and a resonator with eight models: string, tube, bell, bar, drum, plate, bowl and gong.
+- **IV · Space:** a front-to-back depth delay, convolution with built-in rooms or your own impulse responses, the Black Hole reverb (up to infinite hold), and Haas widening that leaves the bass mono.
+- **V · Pressure and output:** three-band upward and downward compression, a ducker keyed from the sub, mono below a crossover, an exciter, a soft clipper and a true-peak ceiling.
+- **Modulation:** eight named macros per preset, three LFOs (drawable, warpable), drag-and-drop routing, velocity, mod wheel, channel and polyphonic aftertouch, MPE, and MIDI Learn. Lights Out mode darkens the panel and turns the mouse into a torch.
+- **Presets:** 100 factory presets, 50 cinematic and 50 witch house and darkwave, all levelled to about −16 LUFS. See [PRESETS.md](PRESETS.md).
 
 ---
 
-## Installation
+## Installing
 
-Download the latest release for your OS from [**GitHub Releases**](https://github.com/iisben/VESSEL/releases/latest) (or browse [all releases](https://github.com/iisben/VESSEL/releases)).
+Get the zip for your system from the [latest release](https://github.com/iisben/VESSEL/releases/latest).
 
-### macOS (Universal: Apple Silicon + Intel)
+### macOS (Apple Silicon and Intel)
 
-Download `VESSEL-2.0.5-macOS-Universal.zip` (or the individual `macOS-VST3` / `macOS-AU` zips), unzip, and copy:
+Unzip `VESSEL-2.0.5-macOS-Universal.zip` (or the separate VST3 or AU zip) and copy:
 
-- `VESSEL.vst3` → `~/Library/Audio/Plug-Ins/VST3/`
-- `VESSEL.component` → `~/Library/Audio/Plug-Ins/Components/`
-- `VESSEL.app` → `/Applications/` or `~/Applications/` (optional Standalone)
+- `VESSEL.vst3` to `~/Library/Audio/Plug-Ins/VST3/`
+- `VESSEL.component` to `~/Library/Audio/Plug-Ins/Components/`
+- `VESSEL.app` to `/Applications/` or `~/Applications/` if you want the standalone app
 
-> Builds are ad-hoc signed. If macOS Gatekeeper blocks a bundle on first load, run:
-> ```bash
-> xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/VESSEL.vst3 ~/Library/Audio/Plug-Ins/Components/VESSEL.component
-> ```
+The builds are ad-hoc signed. If Gatekeeper blocks them the first time, run:
+
+```bash
+xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/VESSEL.vst3 ~/Library/Audio/Plug-Ins/Components/VESSEL.component
+```
 
 ### Windows (64-bit)
 
-Download `VESSEL-2.0.5-Windows-x64.zip`, unzip, and copy the **entire** `VESSEL.vst3` folder into:
+Unzip `VESSEL-2.0.5-Windows-x64.zip` and copy the whole `VESSEL.vst3` folder to:
 
 ```text
 C:\Program Files\Common Files\VST3\
 ```
 
-Keep the folder intact (the 379 wavetables live inside it). A standalone `Standalone\VESSEL.exe` is also included — click **More info → Run anyway** if SmartScreen prompts on first launch.
+Keep the folder as it is, because the wavetables are inside it. The standalone app is `Standalone\VESSEL.exe`. If SmartScreen stops it, choose **More info**, then **Run anyway**.
 
 ### Linux (x86_64)
 
-Download `VESSEL-2.0.5-Linux-x86_64.tar.gz`, extract, and copy the **entire** `VESSEL.vst3` folder into:
+Extract the archive and copy the whole `VESSEL.vst3` folder to `~/.vst3/`:
 
 ```bash
 tar -xzf VESSEL-2.0.5-Linux-x86_64.tar.gz
@@ -100,9 +102,9 @@ mkdir -p ~/.vst3
 cp -r VESSEL-2.0.5-Linux-x86_64/VESSEL.vst3 ~/.vst3/
 ```
 
-Keep the folder intact so the bundled wavetables load cleanly, then rescan VST3 plug-ins in your DAW (REAPER, Bitwig, Ardour, Renoise, etc.). A standalone binary is in `Standalone/VESSEL`.
+Then rescan plug-ins in your DAW. The standalone app is `Standalone/VESSEL`.
 
-To build natively from source on Ubuntu/Debian:
+To build it yourself on Ubuntu or Debian:
 
 ```bash
 ./scripts/build_linux.sh --install
@@ -110,14 +112,14 @@ To build natively from source on Ubuntu/Debian:
 
 ---
 
-## What's New in v2.0.5
+## Changes in v2.0.5
 
-- **Smoother Dust & Master Output Resonant Filter:** Tamed high-frequency crackle spikes, resonant ring snaps, and hiss fizz in `Dust` (`NoiseInjector`), and added a zero-latency 64-bit TPT ZDF **Master Output Resonant Filter** (`Out Cut` & `Out Res` right on the Master Rail, also routable from LFOs/Macros/XY) for instant analog de-harshing and warm resonant master sweeps across the entire synth and FX chain.
-- **Standalone MIDI, Zero-Mic Launch & Computer Keyboard Piano:** Standalone builds (macOS, Windows, Linux) auto-detect and auto-enable all connected & hot-plugged MIDI keyboards, launch with audio input disabled (`0 in / 2 out`), and include a built-in **QWERTY Computer Keyboard Piano** (`KEYS C3` pill in the header).
-- **Hardened Host Compliance & Real-Time Reliability:** Passes `pluginval` strictness level 10 on both VST3 & AU, `auval -strict` with zero warnings, Steinberg VST 3.8.1 `validator` (`537/537`), and zero-violation LLVM RTSan / ASan / UBSan / TSan verification.
-- **DSP Polish Across All 116 Presets:** Instant idle model switching in the physical-model `Resonator` so the very first strike after switching presets rings at full strength, plus 64-bit 10 Hz Butterworth DC-hygiene filtering after `BitCrusher` and post-clipper `OutputStage` (pre-true-peak ceiling) for clean sub-`-80 dBFS` DC across every factory preset.
-- **Boutique Analog Realism DSP Suite:** Nonlinear coupled 64-bit ZDF ladder & dual-diode Sallen-Key filters, stateful magnetic hysteresis & iron transformer saturation (`RuinCore`), two-stage CdS vactrol low-pass gate & audio-rate feedback, polyphonic power-rail sag & 4–8 stage all-pass phase dispersion, and a clock-rate-modulated BBD analog chorus (Modes I/II/Ensemble) with NE570 compander dynamics, dark 6–10 kHz anti-imaging filtering, and sub-120 Hz phase-coherent bass preservation.
-- **Core DSP Engine Upgrade:** Band-limited 3-mip/octave Hermite wavetables, through-zero FM, 2nd-order anti-aliased saturation (ADAA2), linear-phase oversampling with host PDC, click-free modulation and envelopes, and 16-voice SIMD optimization.
-- **More Sounds & Control:** 20 new flagship presets (116 total), MPE & polyphonic aftertouch support, MIDI Learn, A/B compare, and Undo/Redo.
-- **Readable Default Size & Reactive UI:** Enlarged `1388×873` default UI size with sharpened high-contrast typography, header version badge, subtle 3D sculpted knobs, brighter neon-purple accents, and transparent obsidian ferrofluid + crystalline plexus OpenGL backdrop.
-- **Linux Support:** Native Linux x86_64 VST3 and Standalone builds added alongside macOS Universal and Windows x64.
+- Calmer Dust noise (fewer crackle spikes and less hiss), and a resonant low-pass on the master output (`Out Cut` and `Out Res`), which LFOs, macros and the XY pad can also move.
+- The standalone app finds MIDI keyboards on its own, starts with audio input off, and can be played from the computer keyboard (the `KEYS` button in the header).
+- Checked with pluginval (strictness 10, VST3 and AU), `auval -strict`, the Steinberg VST3 validator, and the ASan, UBSan, TSan and RTSan sanitizers.
+- Resonator models now ring at full strength on the first note after switching presets, and DC offset is filtered after the crusher and the output clipper.
+- A rebuilt analogue core: ladder and diode filters, tape hysteresis and transformer saturation, a vactrol low-pass gate, supply sag, phase dispersion, and a bucket-brigade chorus.
+- Better-sounding wavetables (more mip levels, Hermite interpolation), anti-aliased saturation, oversampling with latency reported to the host, and smoother modulation.
+- MPE and polyphonic aftertouch, MIDI Learn, A/B compare, and undo and redo.
+- A larger default window (1388 × 873), clearer type, and an OpenGL background that reacts to what you play.
+- Native Linux builds alongside macOS and Windows.

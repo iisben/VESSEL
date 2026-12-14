@@ -13,7 +13,7 @@ class WavetableBank
 public:
     static constexpr int kSize       = 2048;
     static constexpr int kFrames     = 8;    // the built-in table
-    static constexpr int kMipsPerOct = 3;    // 3 mip tables per octave (Serum 2 / Zebra 3 grade)
+    static constexpr int kMipsPerOct = 3;    // 3 mip tables per octave
     static constexpr int kMips       = 31;   // 10 octaves * 3 + 1
     static constexpr int kStride     = kSize + 3;   // [-1], [0..kSize-1], [kSize], [kSize+1]
 

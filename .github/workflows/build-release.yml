@@ -63,7 +63,7 @@ jobs:
           codesign --verify --deep --strict build/Vessel_artefacts/Release/AU/VESSEL.component
           codesign --verify --deep --strict build/Vessel_artefacts/Release/Standalone/VESSEL.app
 
-      - name: Run 8-Gate DSP QA & 20-Preset Audio QA
+      - name: Run the DSP and preset tests
         run: |
           ./build/Vessel2QA_artefacts/Release/Vessel2QA --strict --stage4-qa --ci-vm
           ./build/Vessel2PresetQA_artefacts/Release/Vessel2PresetQA --no-wav
@@ -142,7 +142,7 @@ jobs:
         shell: pwsh
         run: cmake --build build --config Release --parallel --target Vessel_VST3 Vessel_Standalone Vessel2QA Vessel2PresetQA
 
-      - name: Run 8-Gate DSP QA & 20-Preset Audio QA
+      - name: Run the DSP and preset tests
         shell: pwsh
         run: |
           $qa = Get-ChildItem -Recurse -Filter Vessel2QA.exe build | Select-Object -First 1
@@ -215,7 +215,7 @@ jobs:
       - name: Build VST3, Standalone & Headless QA
         run: cmake --build build --config Release --parallel --target Vessel_VST3 Vessel_Standalone Vessel2QA Vessel2PresetQA
 
-      - name: Run 8-Gate DSP QA & 20-Preset Audio QA
+      - name: Run the DSP and preset tests
         run: |
           ./build/Vessel2QA_artefacts/Release/Vessel2QA --strict --stage4-qa --ci-vm
           ./build/Vessel2PresetQA_artefacts/Release/Vessel2PresetQA --no-wav

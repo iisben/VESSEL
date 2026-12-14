@@ -1,8 +1,8 @@
-VESSEL II for macOS Universal (Apple Silicon arm64 + Intel x86_64)
-==================================================================
+VESSEL for macOS (Apple Silicon and Intel)
+==========================================
 
-Audio Unit (AU)
----------------
+Audio Unit
+----------
 Copy VESSEL.component to:
 
     ~/Library/Audio/Plug-Ins/Components/
@@ -16,19 +16,19 @@ Copy VESSEL.vst3 to:
 Standalone
 ----------
 Copy VESSEL.app to /Applications or ~/Applications.
-Connected MIDI keyboards auto-connect on launch (microphone/audio input is disabled by default),
-and you can also play using your computer keyboard (KEYS button: A-' white, W-P black, Z/X octave, C/V velocity).
+It connects to MIDI keyboards by itself and starts with audio input off.
+You can also play it from the computer keyboard: press KEYS, then use A to ' for white keys,
+W to P for black keys, Z/X for octave and C/V for velocity.
 
-User Presets & Settings
------------------------
-Stored automatically in:
+Settings
+--------
+MIDI Learn and window settings are saved in:
 
-    ~/Library/Application Support/VESSEL_II/
+    ~/Library/VESSEL_II/
 
 Notes
 -----
-- Requires macOS 11.0 or later.
-- All 379 CC0 wavetables and 116 factory presets (96 V1 + 20 VESSEL II flagship)
-  are bundled inside each plugin and Standalone package.
-- This archive is ad-hoc signed; if Gatekeeper prompts on first launch,
-  right-click VESSEL.app -> Open (or run: xattr -dr com.apple.quarantine <bundle>).
+- Needs macOS 11 or later.
+- The 379 wavetables and the 100 factory presets are inside each plug-in and the app.
+- The builds are ad-hoc signed. If Gatekeeper blocks VESSEL.app, right-click it and choose Open,
+  or run: xattr -dr com.apple.quarantine <path to the bundle>

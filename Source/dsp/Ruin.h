@@ -5,7 +5,7 @@
 namespace vessel::dsp
 {
 //==============================================================================
-/** Lightweight, real-time-safe 64-bit stateful Magnetic Hysteresis & Iron Transformer core.
+/** Tape hysteresis and transformer saturation (64-bit, real-time safe).
     - 2-state magnetic core physics (sample-rate invariant across 44.1-192 kHz):
         1) phiLf / eLf: 120 Hz Faraday leaky flux integrator + 18 ms flux-energy envelope so low-frequency
            input energy dynamically modulates the upper-harmonic saturation operating point.
@@ -103,11 +103,11 @@ struct MagneticTransformerCore
 };
 
 //==============================================================================
-/** (6) Asymmetric thermionic drive with 64-bit double ADAA2 + coupled 64-bit Magnetic Hysteresis
-    & Iron Output Transformer stage. Runs inside RuinCore's 4x Type-I linear-phase FIR oversampled block.
-    Three bias topologies after the classic triode / pentode / bias-starved switch, each with exact closed-form
-    F0, F1, and F2 antiderivatives, calibrated midpoint fallbacks, LF-flux iron-core operating-point modulation,
-    64-bit ~5 Hz DC blocking, 1-sample phase-aligned dry mix, and click-free mode-switch crossfade. */
+/** (6) Tube drive with second-order ADAA, followed by the hysteresis and transformer stage. Runs inside RuinCore's
+    4x oversampled block. Three bias modes (triode, pentode, starved), each with closed-form F0, F1 and F2
+    antiderivatives and a midpoint fallback for tiny steps. Low-frequency flux moves the transformer's operating
+    point. Also: a ~5 Hz DC blocker, a dry mix aligned to the 1-sample ADAA delay, and a crossfade when the mode
+    changes. */
 class TubeDrive
 {
 public:

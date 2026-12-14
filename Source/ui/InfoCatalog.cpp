@@ -333,9 +333,9 @@ HoverInfo describeParam (const VesselProcessor* proc, int pid)
         case duck_release:  body = "Controls how smoothly Drone and Dust swell back in after ducking."; break;
         case mono_on:       body = "Enables M/S bass mono collapse below Mono Hz (Out Cut/Res filter stays active independently)."; break;
         case mono_freq:     body = "Collapses stereo side information to mono below this frequency for club-safe low end."; break;
-        case exc_on:        body = "Enables the 4x oversampled high-frequency harmonic exciter for crisp top-end air and sheen."; break;
+        case exc_on:        body = "Turns on the exciter, which adds high harmonics (4x oversampled)."; break;
         case exc_freq:      body = "Sets the high-pass cutoff above which the harmonic exciter generates extra upper harmonics."; break;
-        case exc_amount:    body = "Controls how much excited high-frequency sheen blends into the master output."; break;
+        case exc_amount:    body = "How much of the exciter's added harmonics goes into the output."; break;
         case exc_harm:      body = "Drives the exciter shaper harder for brighter, more aggressive upper-harmonic bite."; break;
         case clip_on:       body = "Enables the 4x oversampled ADAA2 master clipper and true-peak ceiling limiter."; break;
         case clip_ceiling:  body = "Sets the maximum output peak ceiling in dBFS enforced by the master clipper and limiter."; break;
@@ -363,7 +363,7 @@ HoverInfo describeParam (const VesselProcessor* proc, int pid)
         case v2_disp_stages:body = "Engages a 4-to-8 stage all-pass phase disperser for liquid, zappy modern bass transients."; break;
         case v2_disp_freq:  body = "Sets the center frequency of the all-pass phase dispersion sweep."; break;
         case v2_disp_pinch: body = "Tightens the Q resonance of the all-pass dispersion cluster."; break;
-        case v2_bbd_mode:   body = "Engages the analog BBD chorus with NE570 companding (Mode I, Mode II, or lush Ensemble)."; break;
+        case v2_bbd_mode:   body = "Turns on the bucket-brigade chorus: Mode I, Mode II or Ensemble."; break;
         case v2_bbd_rate:   body = "Sets the modulation LFO speed of the BBD analog chorus."; break;
         case v2_bbd_depth:  body = "Sets clock-modulation pitch depth of the BBD analog chorus."; break;
         case v2_bbd_tone:   body = "Controls the dark analog anti-imaging low-pass filter on the BBD chorus output."; break;
@@ -399,14 +399,14 @@ HoverInfo describeModule (const juce::String& t)
     if (k == "unmask")      return { mTitle ("Unmask", "13"), "Sub-keyed dynamic low-end carver that scoops mud out of drone and body whenever Sub plays.", {} };
     if (k == "vox")         return { mTitle ("Vox", "14"), "Morphing vocal vowel formant bank paired with resonant wooden cello-body filtering.", {} };
     if (k == "resonator")   return { mTitle ("Resonator", "26"), "Physical-modeling acoustic resonator with waveguide (String, Tube) and modal (Bell, Bar, Plate, Bowl, Gong) bodies.", {} };
-    if (k == "z-depth")     return { mTitle ("Z-Depth", "18"), "Psychoacoustic front-to-back micro-delay that pushes sounds forward in your face or deep behind the glass.", {} };
+    if (k == "z-depth")     return { mTitle ("Z-Depth", "18"), "A short delay that moves the sound toward you or further back.", {} };
     if (k == "body")        return { mTitle ("Body", "17"), "Convolution engine with built-in gritty acoustic spaces plus custom WAV/AIFF/FLAC impulse-response loading.", {} };
-    if (k == "black hole")  return { mTitle ("Black Hole", "16"), "Modulated deep-space reverb capable of massive 60-second cinematic decays and infinite freeze.", {} };
+    if (k == "black hole")  return { mTitle ("Black Hole", "16"), "Large modulated reverb with decays up to 60 seconds and an infinite hold.", {} };
     if (k == "haas")        return { mTitle ("Haas", "19"), "Mono-safe side-channel micro-delay widener that expands stereo width above a chosen bass crossover.", {} };
-    if (k == "multiband")   return { mTitle ("Multiband", "21"), "Three-band upward and downward OTT-style compressor for punchy, hyper-detailed cinematic density.", {} };
+    if (k == "multiband")   return { mTitle ("Multiband", "21"), "Three-band compressor that pushes loud parts down and brings quiet detail up.", {} };
     if (k == "ducker")      return { mTitle ("Ducker", "23"), "Sub-keyed ducker on Drone and Dust layers so low-end hits cut cleanly through dense textures.", {} };
     if (k == "clipper")     return { mTitle ("Clipper", "25"), "4x oversampled ADAA2 master clipper, output trim, external audio input blend, and true-peak ceiling.", {} };
-    if (k == "exciter")     return { mTitle ("Exciter", "24"), "4x oversampled high-frequency harmonic enhancer adding crisp top-end sheen and bite.", {} };
+    if (k == "exciter")     return { mTitle ("Exciter", "24"), "Adds high harmonics for a brighter, sharper top end (4x oversampled).", {} };
     if (k == "mono & tone") return { mTitle ("Mono & Tone", "22"), "Master bass mono collapse plus a 64-bit resonant low-pass tone filter right before the output clipper.", {} };
     return { t, {}, {} };
 }

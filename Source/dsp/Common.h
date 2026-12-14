@@ -96,7 +96,7 @@ inline double fastTanhD (double x) noexcept
 }
 
 /** 1-division 64-bit Padé [9/8] tanh for hot inner ZDF NR loops (monotonic on [-6, 6], max error < 8.2e-6,
-    auto-vectorizable NEON/SSE/AVX with 4x fewer divisions than double-angle form). */
+    auto-vectorizable ARM/SSE/AVX SIMD with 4x fewer divisions than double-angle form). */
 inline double fastTanhLadder (double x) noexcept
 {
     x = std::clamp (x, -6.0, 6.0);
@@ -399,13 +399,13 @@ struct Halfband2x
     }
 };
 
-/** 64-bit Zero-Delay-Feedback Sallen-Key Dual-Diode Core (12 dB/oct resonant LPF).
-    - Exact trapezoidal TPT two-stage Sallen-Key topology with subtle +/-0.35% stage mismatch
-      (geometric-mean preserved for < 0.05 ct self-oscillation tuning accuracy).
-    - Asymmetric dual-diode clipper inside the resonance feedback path (exact D(0)=0, D'(0)=1)
-      so high resonance screams and compresses organically with even + odd harmonics without exploding.
-    - O(1) strictly bounded Newton-Raphson solver (max 3 iterations; provably F'(y2) >= 0.36 > 0).
-    - Built-in 64-bit polyphase halfband 2x oversampling when driven/resonant. */
+/** Sallen-Key low-pass, 12 dB/oct, zero-delay feedback, 64-bit.
+    - Two trapezoidal (TPT) stages with a ±0.35% mismatch between them (geometric mean kept, so self-oscillation
+      stays within 0.05 cent of the set pitch).
+    - An asymmetric two-diode clipper in the resonance feedback (D(0) = 0, D'(0) = 1), so high resonance
+      compresses and adds even and odd harmonics instead of running away.
+    - Newton-Raphson solver, at most 3 iterations (F'(y2) >= 0.36 > 0, so it always converges).
+    - 2x oversampled (polyphase halfband) when driven or resonant. */
 struct SallenKeyCore
 {
     static constexpr double kStage1Mul = 1.0035;
@@ -474,7 +474,7 @@ struct SallenKeyCore
     {
         G1 += dG1; G2 += dG2; kRes += dkRes;
         H1 = 1.0 - G1; H2 = 1.0 - G2; alpha = G2 * H1;
-        // Subtle MS-20 OTA input stage soft rounding (exact unity slope at small signals)
+        // Soft rounding at the input, like an OTA stage (slope exactly 1 for small signals)
         const double x = (kVin * invSqrtDrive) * fastTanhLadder (xIn * drive * kInvVin);
         const double S = G2 * (G1 * x + H1 * s1) + H2 * s2;
         const double k = kRes;
@@ -615,8 +615,8 @@ struct Drift
     }
 };
 
-/** 3-octave correlated 1/f (pink) organic analog drift driven by a deterministic seeded PRNG.
-    Output stays smoothly bounded in [-1, 1] and is sample-rate & block-size invariant when stepped on fixed cadence. */
+/** Slow 1/f (pink) drift over three octaves, from a seeded PRNG. Output stays within [-1, 1] and does not
+    depend on sample rate or block size when stepped at a fixed rate. */
 struct PinkDrift
 {
     Drift d0, d1, d2;

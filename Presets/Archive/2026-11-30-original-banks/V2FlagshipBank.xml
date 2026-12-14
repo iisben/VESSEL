@@ -881,7 +881,7 @@
     <P id="v2_breath_amt1" v="0.42"/>
   </VesselPreset>
 
-  <VesselPreset version="2" name="Neon Fracture" category="Lead" tags="V2|Lead|FM|Aggressive" author="VESSEL II"
+  <VesselPreset version="2" name="Argon Fracture" category="Lead" tags="V2|Lead|FM|Aggressive" author="VESSEL II"
                 description="Razor-edged industrial through-zero FM lead running parallel dual ZDF ladders, starved tube grit, and metallic transient strike for cutting through dense IDM and techno arrangements."
                 macros="RAZOR|SHRED|PULSE|SPACE" xyX="FM BITE" xyY="EDGE">
     <P id="voice_mode" v="Legato"/>

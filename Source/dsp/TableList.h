@@ -131,7 +131,7 @@ inline constexpr TableInfo kTables[] =
     { "Digital", "Frion", "Digital/Frion.flac", 64 },
     { "Digital", "Fuzz Saw", "Digital/Fuzz Saw.flac", 64 },
     { "Digital", "Fuzz Screech", "Digital/Fuzz Screech.flac", 64 },
-    { "Digital", "Gemini", "Digital/Gemini.flac", 64 },
+    { "Digital", "Twins", "Digital/Twins.flac", 64 },
     { "Digital", "Glass Formant", "Digital/Glass Formant.flac", 64 },
     { "Digital", "Gruff Throat", "Digital/Gruff Throat.flac", 64 },
     { "Digital", "Hex Code", "Digital/Hex Code.flac", 64 },

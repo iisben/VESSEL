@@ -3,10 +3,10 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "Parameters.h"
 
-/*  VESSEL II versioned preset system (schema version="2").
+/*  Presets (schema version="2").
 
-    Factory presets ship as one XML document (Presets/FactoryBank.xml, compiled in as binary data).
-    Individual V2 presets (user presets, exports, and Stage 6 flagship presets) use:
+    The factory presets are one XML document (Presets/FactoryBank.xml), compiled in as binary data.
+    A single preset file looks like this:
 
         <VesselPreset version="2" name="..." author="..." category="..." tags="Dark|Sub|Mono"
                       description="..." favorite="0" macros="Weight|Fracture|Drift|Abyss"
@@ -15,16 +15,16 @@
           ...
         </VesselPreset>
 
-    Legacy V1 presets (<Preset ...> without version or version="1", or V1 <VESSEL> state XML)
-    migrate losslessly into schema version="2": all omitted V2 parameters take their
-    legacy-preserving defaults (0% organic/texture, XY center 0.5/0.5, MPE off, ±2st bend, linear vel). */
+    Version 1 presets (<Preset ...> with no version or version="1", or version 1 <VESSEL> state XML) load
+    unchanged: every parameter they do not list keeps a default that sounds like version 1 did (organic and
+    texture at 0 %, XY pad centred, MPE off, ±2 semitone bend, linear velocity). */
 namespace vessel
 {
 struct FactoryPreset
 {
     juce::String name, category, character, author, description;
     std::vector<std::pair<int, float>> values;   // pid → plain value (choices: index; destinations: menu index)
-    juce::StringArray macroNames;                // up to eight macro captions (first 4 are Hero Macros)
+    juce::StringArray macroNames;                // up to eight macro names
     juce::String xyLabelX { "TIMBRE" };
     juce::String xyLabelY { "SPACE" };
     int schemaVersion = 2;
@@ -82,8 +82,8 @@ private:
     std::vector<FactoryPreset> presets;
 };
 
-/** Versioned Preset Manager (V2): unifies compiled-in factory presets, cross-platform user presets
-    stored under `<userApplicationDataDirectory>/VESSEL_II/Presets/`, persisted Favorites, and search/tag filtering. */
+/** Factory presets plus user presets saved under `<userApplicationDataDirectory>/VESSEL_II/Presets/`, with
+    favourites and search by text and tag. (Nothing in the editor uses it yet; the tests do.) */
 class PresetManager
 {
 public:

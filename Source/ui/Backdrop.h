@@ -6,12 +6,10 @@
 
 namespace vessel::ui
 {
-/** The OpenGL layer under the whole editor: nocturnal Reliquary dark water that transparently awakens
-    glossy obsidian ferrofluid ridges & neon-violet plasma veins whenever keys are pressed.
-    Reactive to:
-      - Key Press (expanding liquid ripple & luminous focal flash scaled by velocity & pitch)
-      - Long Press / Chords (progressive translucent depth-of-field ferrofluid reveal & drifting glow pools)
-      - Polyphonic Aftertouch / MPE Pressure (incandescent lavender-violet plasma veins & shimmering specular rims). */
+/** The OpenGL layer behind the whole editor. Dark and still at rest; playing brings it to life:
+      - a note sends out a ripple and a flash, sized by velocity and placed by pitch
+      - held notes and chords slowly bring up glossy ridges and soft glow
+      - aftertouch and MPE pressure light up violet veins and highlights. */
 class Backdrop : public juce::OpenGLRenderer
 {
 public:

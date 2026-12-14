@@ -355,7 +355,7 @@ struct VactrolLpg
       smoothly compresses cutoff and resonance under heavy drive/bass).
     - O(1) strictly bounded ZDF Newton-Raphson solver (max 3 iterations;
       provably F'(y3) >= 1.0 everywhere). Structure-of-arrays for portable
-      NEON / SSE2 / AVX2 auto-vectorization. */
+      ARM / SSE2 / AVX2 auto-vectorization. */
 template <int L> struct LadderBank
 {
     // Asymmetric input differential pair constants (bIn = +0.075, phi(0)=0,
@@ -568,7 +568,7 @@ template <int L> struct LadderBank
     }
 
     /** Portable SoA SIMD block processing across 8-lane groups (4 independent
-     * NEON/SSE2 double chains interleave across the TPT feedback latency,
+     * ARM/SSE2 double chains interleave across the TPT feedback latency,
      * saturating all FP execution pipes with zero spills). */
     template <int Stride>
     void processSoA(const float (&inBuf)[L][Stride], float (&outBuf)[L][Stride], int m, uint32_t activeMask) noexcept

@@ -1,5 +1,5 @@
-// VESSEL II — Stage 6 Closed-Loop Factory-Preset Audio QA & 24-bit WAV Audition Exporter
-// Headless C++20 binary (zero GUI, OpenGL, or OS audio-device dependencies).
+// Factory preset checks: renders every preset and checks its level, peaks, DC, low end and macros.
+// Can also write a 24-bit WAV audition of each one. No GUI, OpenGL or audio device needed.
 //
 // Usage:
 //   Vessel2PresetQA [--bank path/to/FactoryBank.xml] [--audition-dir build/vessel2_qa/audition]
@@ -423,7 +423,7 @@ double spectralDistanceDb (const std::vector<double>& a, const std::vector<doubl
 }
 
 //==============================================================================
-// Musical Showcase & Standardized QA MIDI Phrases
+// Audition phrases and the standard test phrases
 //==============================================================================
 /** What a preset is for, whatever it sounds like: "Cine Bass" and "Dark Bass" are both a Bass. */
 juce::String roleOf (const FactoryPreset& p) { return p.category.fromLastOccurrenceOf (" ", false, false); }
@@ -670,7 +670,7 @@ int main (int argc, char** argv)
     std::ostringstream rep;
     auto logLine = [&] (const std::string& s) { std::cout << s << "\n"; rep << s << "\n"; };
 
-    logLine ("=== VESSEL II — Stage 6 Factory-Preset Closed-Loop Audio QA ===");
+    logLine ("=== VESSEL factory preset checks ===");
     if (! parseErrors.isEmpty())
     {
         overallPass = false;
@@ -738,7 +738,7 @@ int main (int argc, char** argv)
         if (! atRouted) s.issues.push_back ("AT/MPE unrouted");
         if (! xyRouted) s.issues.push_back ("XY Sculptor unrouted");
 
-        // 2. Render 4.0-second Audition Showcase Clip (with musical Macro 1 / MW swell in second half)
+        // 2. Render a 4-second audition clip (macro 1 and the mod wheel swell in the second half)
         const bool mpe = presetPlain (pr, v2_mpe_on) > 0.5f;
         const int exprCh = mpe ? 2 : 1;
         auto audNotes = auditionPhraseFor (pr);
@@ -747,7 +747,7 @@ int main (int argc, char** argv)
             { -1, 0.0f, 0.45f, 1.20, 2.80, exprCh }   // Aftertouch bloom
         };
         std::vector<MacroRamp> audMac {
-            { 0, 0.0f, 0.65f, 2.00, 3.50 }            // Hero Macro 1 live showcase lift
+            { 0, 0.0f, 0.65f, 2.00, 3.50 }            // macro 1 lift
         };
         auto audAudio = renderPhrase (pr, 4.0, audNotes, audCc, audMac);
         auto audM = analyze (audAudio, 0.0, 3.65);
@@ -852,7 +852,7 @@ int main (int argc, char** argv)
                 s.issues.push_back ("AT/MPE weak (" + fmt (s.atDelta, 2) + "x)");
         }
 
-        // 6. Hard Stage 6 Production Assertions
+        // 6. Pass / fail checks
         if (s.worstTp > -0.50) s.issues.push_back ("TP=" + fmt (s.worstTp, 2) + "dB > -0.5");
         if (s.audRms < -18.0 || s.audRms > -10.0) s.issues.push_back ("audRMS=" + fmt (s.audRms, 1) + " out of [-18,-10]");
         if (s.chordRms < -18.0 || s.chordRms > -10.0) s.issues.push_back ("stdRMS=" + fmt (s.chordRms, 1) + " out of [-18,-10]");

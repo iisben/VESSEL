@@ -18,11 +18,10 @@ void main()
 }
 )";
 
-// Layered reactive backdrop shader inspired by glossy obsidian ferrofluid ridges + crystalline neon-violet plexus.
-// Serene dark Reliquary ground at rest; transparently triggers behind the glass whenever keys are played:
-//   - Key Press: expanding liquid ripple shockwave + luminous crystalline spark at the played pitch zone
-//   - Long Press / Chords: glossy 3D tilted ferrofluid ridges + drifting neon-violet plasma valleys bloom transparently
-//   - Poly Touch / MPE Pressure: crystalline wireframe plexus & electric violet/indigo star-flares ignite & shimmer
+// Background shader: a dark surface at rest that reacts to playing.
+//   - a note: a ripple and a spark where the pitch falls on screen
+//   - held notes and chords: glossy ridges and drifting violet glow
+//   - aftertouch and MPE pressure: a wireframe lattice with violet and indigo points
 const char* kFragment = R"(
 varying vec2 vUv;
 uniform vec2  res;
@@ -92,7 +91,7 @@ vec2 plexusNode (vec2 cell, float t)
     return cell + 0.5 + 0.37 * sin (t * (0.55 + 0.65 * h) + h * 6.2831853);
 }
 
-// Crystalline wireframe plexus & glowing neon-violet/indigo star nodes (inspired by uploaded lattice layer).
+// Wireframe lattice with glowing violet and indigo points.
 // Returns vec3(wireframeIntensity, starFlareIntensity, indigoTintMix)
 vec3 plexusLayer (vec2 p, float t, float energyBoost)
 {
@@ -201,7 +200,7 @@ void main()
 
     vec3 water      = vec3 (0.022, 0.025, 0.038);
     vec3 deepViolet = vec3 (0.52, 0.16, 0.98);
-    vec3 neonViolet = vec3 (0.82, 0.46, 1.00);
+    vec3 brightViolet = vec3 (0.82, 0.46, 1.00);
     vec3 hotMagenta = vec3 (0.94, 0.48, 1.00);
     vec3 elecIndigo = vec3 (0.44, 0.44, 1.00);
     vec3 plasmaCore = vec3 (0.96, 0.86, 1.00);
@@ -237,7 +236,7 @@ void main()
     float rippleDisp = sin (distFocal * 24.0 - pulseAge * 12.0) * shockRing * 1.35
                      + sin (distFocal * 32.0 - time * 6.5) * touchAct * 0.42 * exp (-distFocal * 1.35);
 
-    // 4. Layer 1: Glossy obsidian ferrofluid ribbons & neon-violet plasma crevices
+    // 4. Layer 1: Glossy obsidian ferrofluid ribbons & bright violet plasma crevices
     float ft = time * 0.32;
     vec3 f0 = ferroField (p, ft, dofSoft, rippleDisp);
     float h = f0.x;
@@ -279,19 +278,19 @@ void main()
 
     vec3 obsidian = vec3 (0.012, 0.011, 0.020)
                   + deepViolet * (0.14 * fresnel * (0.35 + 0.75 * veinPower)) * crestMask
-                  + neonViolet * (0.22 * lipEdge * veinPower);
+                  + brightViolet * (0.22 * lipEdge * veinPower);
     float rimGlow = (spec1 * (0.90 + 0.55 * touchAct + 0.45 * pressAct) + spec2 * 0.44) * crestMask;
-    vec3 specCol = mix (neonViolet, plasmaCore, clamp (spec1 * 0.75 + touchAct * 0.30, 0.0, 1.0));
+    vec3 specCol = mix (brightViolet, plasmaCore, clamp (spec1 * 0.75 + touchAct * 0.30, 0.0, 1.0));
     obsidian += specCol * rimGlow * (0.58 + 0.36 * holdAct);
 
-    vec3 valleyCol = mix (deepViolet, neonViolet, smoothstep (0.12, 0.78, veinPower));
+    vec3 valleyCol = mix (deepViolet, brightViolet, smoothstep (0.12, 0.78, veinPower));
     valleyCol = mix (valleyCol, hotMagenta, smoothstep (0.48, 1.05, veinPower * (0.7 + 0.5 * touchAct)));
     valleyCol = mix (valleyCol, plasmaCore, smoothstep (0.88, 1.25, veinPower * valley + touchAct * 0.25) * 0.65);
     vec3 ferroCol = obsidian + valleyCol * valley * veinPower * 0.88;
     ferroCol += mix (deepViolet, hotMagenta, 0.55) * bokeh * 0.44;
     ferroCol += deepViolet * (pocketMask * 0.08 * (0.30 + holdAct + touchAct));
 
-    // 5. Layer 2: Fine crystalline geometric neon-violet / electric-indigo plexus overlay
+    // 5. Layer 2: Fine crystalline geometric bright violet / electric-indigo plexus overlay
     // Drifts in subtle parallax above the ferrofluid; sparks along the key-press shockwave,
     // widens on holds/chords, and shimmers crisply with jewel-like star-flares under poly touch.
     float plexusVis = clamp (0.015 + 0.18 * pressAct + 0.20 * holdAct + 0.34 * touchAct + 0.12 * voices, 0.0, 0.50);
@@ -305,21 +304,21 @@ void main()
                           + touchAct * 0.68
                           + voices * 0.28, 0.0, 1.05);
 
-    vec3 wireCol = mix (deepViolet, neonViolet, 0.50 + 0.42 * touchAct);
+    vec3 wireCol = mix (deepViolet, brightViolet, 0.50 + 0.42 * touchAct);
     vec3 nodeCol = mix (hotMagenta, elecIndigo, plx.z * 0.72);
     nodeCol = mix (nodeCol, plasmaCore, clamp (plx.y * 0.38 + touchAct * 0.22, 0.0, 0.72));
 
     vec3 plexusAdd = (wireCol * plx.x * (0.26 + 0.32 * touchAct + 0.18 * holdAct)
                     + nodeCol * plx.y * (0.42 + 0.46 * touchAct + 0.24 * pressAct)) * plxField * plexusVis;
 
-    // Luminance-preserving soft compression on active layers so the neon-violet plasma stays
+    // Luminance-preserving soft compression on active layers so the bright violet plasma stays
     // richly saturated (never greying out) while remaining translucent behind dark glass panels.
     vec3 activeLayer = ferroCol + plexusAdd * 1.15;
     float actLum = dot (activeLayer, vec3 (0.2126, 0.7152, 0.0722));
     activeLayer *= 1.0 / (1.0 + actLum * 0.92);
 
     vec3 col = mix (baseCol, activeLayer, reveal) + plexusAdd * 0.28;
-    col += neonViolet * shockRing * 0.11;
+    col += brightViolet * shockRing * 0.11;
 
     // Subtle vertical glass condensation streaks
     float lane = floor (uv.x * 160.0);
@@ -330,7 +329,7 @@ void main()
     // Vignette + bottom base glow (keeps edges grounded and controls effortlessly readable)
     float vig = smoothstep (1.35, 0.18, length ((uv - vec2 (0.5, 0.52)) * vec2 (1.12, 1.0)));
     col *= mix (0.34, 1.0, vig);
-    col += neonViolet * 0.038 * smoothstep (0.32, 0.0, uv.y) * (0.45 + energy + 0.55 * holdAct + 0.45 * touchAct);
+    col += brightViolet * 0.038 * smoothstep (0.32, 0.0, uv.y) * (0.45 + energy + 0.55 * holdAct + 0.45 * touchAct);
 
     // Anti-banding dither
     col += (hash (gl_FragCoord.xy + fract (time)) - 0.5) / 255.0;

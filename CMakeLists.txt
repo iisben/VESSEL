@@ -153,8 +153,8 @@ if(VESSEL_BUILD_CHECK)
                         juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
 endif()
 
-# Permanent headless 8-gate DSP QA harness (zero GUI, OpenGL, or OS audio-device dependencies)
-option(VESSEL_BUILD_QA "Build the headless Vessel2QA 8-gate DSP QA executable" ON)
+# Command-line DSP tests (no GUI, OpenGL or audio device needed)
+option(VESSEL_BUILD_QA "Build the Vessel2QA DSP test tool" ON)
 if(VESSEL_BUILD_QA)
   juce_add_console_app(Vessel2QA PRODUCT_NAME "Vessel2QA")
   target_sources(Vessel2QA PRIVATE
@@ -240,7 +240,7 @@ if(VESSEL_BUILD_QA)
     juce::juce_recommended_lto_flags
     juce::juce_recommended_warning_flags)
 
-  # Headless Stage 6 Factory-Preset Closed-Loop Audio QA & 24-bit WAV Audition Exporter
+  # Factory preset checks, with optional 24-bit WAV auditions
   juce_add_console_app(Vessel2PresetQA PRODUCT_NAME "Vessel2PresetQA")
   target_sources(Vessel2PresetQA PRIVATE
     tools/Vessel2PresetQA.cpp

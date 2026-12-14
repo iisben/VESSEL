@@ -5,9 +5,9 @@
 namespace vessel::dsp
 {
 //==============================================================================
-/** (12) Envelope-follower lowpass: 64-bit ZDF Sallen-Key Dual-Diode Core (12 dB/oct, 2x oversampled).
+/** (12) Envelope-follower low-pass, using the Sallen-Key core (12 dB/oct, 2x oversampled).
     The programme's own amplitude opens (or, with negative depth, closes) the resonant LPF;
-    high resonance pushes into asymmetric dual-diode clipping and organic self-oscillation. */
+    high resonance drives the diode clipper and can self-oscillate. */
 class FollowerFilter
 {
 public:

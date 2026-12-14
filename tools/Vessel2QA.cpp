@@ -1,12 +1,10 @@
-// VESSEL II — Permanent Headless 8-Gate DSP QA Harness
-// Zero GUI, zero OpenGL, zero OS audio-device dependencies.
-// Compiles cleanly on macOS, Windows (MSVC), and Linux (GCC/Clang).
+// VESSEL DSP tests. No GUI, OpenGL or audio device needed; builds on macOS, Windows (MSVC) and Linux.
 //
 // Usage:
 //   Vessel2QA [--baseline] [--strict] [--gates 1,2,3,4,5,6,7,8]
 //             [--out-dir <dir>] [--compare-v1 <csv>]
 //
-// Locked DSP QA thresholds (never weakened):
+// Pass limits (do not loosen them):
 //   Gate 1: Static/WT/VA aliasing < -80 dBc @ C6, < -75 dBc @ C7;
 //           High-index FM (index 3.0 @ C5, 1:1 & 1:1.414) < -70 dBc (or >= 18 dB over naive 1x)
 //   Gate 2: Bright saw harmonics extend to >= min(0.38*fs, 18000 Hz) @ 48 & 96 kHz;
@@ -81,7 +79,7 @@ struct RenderBuf
     int nonFiniteCount = 0;
 };
 
-// Optional QA deterministic PRNG hook (activated automatically in Stage 3B when VesselProcessor exposes it)
+// Seeds the processor's random generators, when it has the hook, so renders repeat exactly
 template <typename T>
 concept HasQaSeed = requires (T& p, uint32_t s) { p.setQaDeterministicSeed (s); };
 
@@ -97,7 +95,7 @@ void maybeSeedQa (T& p, uint32_t seed)
 template <typename T>
 constexpr bool kHasQaSeed = HasQaSeed<T>;
 
-// Optional ADAA1/ADAA2 verification hook (activated automatically in Stage 3A when TubeDrive exposes adaaF1/adaaEval)
+// ADAA checks, used when TubeDrive exposes adaaF1/adaaEval
 template <typename T>
 concept HasAdaa1Api = requires (double x, double xPrev, double b, int mode)
 {
@@ -623,7 +621,7 @@ void checkAdaaApi (GateResult& res, bool& anyFail, bool& anyPending)
     else
     {
         anyPending = true;
-        res.details.push_back ("ADAA F1'/F2' numerical derivative check: PENDING (ADAA not yet implemented — Stage 3A)");
+        res.details.push_back ("ADAA F1'/F2' numerical derivative check: PENDING (no ADAA in this build)");
     }
 }
 
@@ -1810,7 +1808,7 @@ GateResult runGate4()
             }
         }
 
-        // 2) Sub-120 Hz phase coherence & zero bass hollowing + massive stereo spread above 200 Hz (mono_on = 0!)
+        // 2) Sub-120 Hz phase coherence & zero bass hollowing + wide stereo above 200 Hz (mono_on = 0!)
         {
             auto renderBassWide = [&] (int bbdMode)
             {
@@ -2421,7 +2419,7 @@ GateResult runGate8 (bool ciVmMode)
 
     auto p = makeProcessor (sr, blk);
     setCleanDryPatch (*p);
-    // Heavy polyphonic flagship stress patch
+    // Heavy polyphonic stress patch
     setP (*p, sub_on, 1.0f);
     setP (*p, wt_on, 1.0f);
     setP (*p, wt_morph, 0.45f);
@@ -2448,7 +2446,7 @@ GateResult runGate8 (bool ciVmMode)
     setP (*p, amp_r, 2000.0f);
     p->prepareToPlay (sr, blk);
 
-    // Trigger 16 distinct notes (saturates kVoices=8 in V1 and kVoices=16 in Stage 3B)
+    // Trigger 16 distinct notes (more than the 16 voices there are)
     juce::MidiBuffer chordMidi;
     for (int i = 0; i < 16; ++i)
         chordMidi.addEvent (juce::MidiMessage::noteOn (1, 36 + i * 2, 0.85f), 0);
@@ -2679,7 +2677,7 @@ GateResult runGate8 (bool ciVmMode)
 //==============================================================================
 GateResult runStage4ControlPlaneQA (const fs::path& outDir)
 {
-    GateResult res { 9, "Stage 4 Control-Plane QA", GateStatus::Pass, "", {} };
+    GateResult res { 9, "Control and state checks", GateStatus::Pass, "", {} };
     constexpr double sr = 48000.0;
     auto rmsOf = [] (const std::vector<float>& x, size_t from = 0)
     {
@@ -2732,7 +2730,7 @@ GateResult runStage4ControlPlaneQA (const fs::path& outDir)
         res.details.push_back (name + ": " + info + " [" + (ok ? "OK" : "FAIL") + "]");
     };
 
-    // 1) 4 Hero Performance Macros (labels + multi-dest bipolar V1 & V2 targets)
+    // 1) Macros 1-4: labels and several bipolar destinations each
     {
         auto p = makeProcessor (sr, 512);
         setCleanDryPatch (*p);
@@ -2782,7 +2780,7 @@ GateResult runStage4ControlPlaneQA (const fs::path& outDir)
 
         const bool ok = labelsOk && (cM1 > cBase * 1.8) && (cM2 < cBase * 0.85)
                      && rM1.nonFiniteCount == 0 && rM2.nonFiniteCount == 0;
-        record ("Hero Macros (1-4)", ok,
+        record ("Macros 1-4", ok,
                 "baseCent=" + fmt (cBase, 0) + "Hz, M1(+cut/+tex)=" + fmt (cM1, 0) + "Hz, M2(-cut)=" + fmt (cM2, 0) + "Hz");
     }
 
@@ -3091,7 +3089,7 @@ GateResult runStage4ControlPlaneQA (const fs::path& outDir)
         p->setMacroName (0, "MONOLITH");
         p->setXyLabels ("GRIT", "VOID");
 
-        auto captured = p->captureCurrentPreset ("Monolith Test", "VESSEL QA", "Bass", "Dark|Sub|MPE", "Stage 4 roundtrip preset", true);
+        auto captured = p->captureCurrentPreset ("Monolith Test", "VESSEL QA", "Bass", "Dark|Sub|MPE", "Round-trip test preset", true);
         juce::File written;
         const bool saved = p->presetManager.saveUserPreset (captured, &written);
         const auto hits = p->presetManager.search ("mpe", "Bass", true);
@@ -3251,7 +3249,7 @@ int main (int argc, char** argv)
 
     auto emit = [&] (const std::string& line) { std::cout << line << "\n"; report << line << "\n"; };
 
-    emit ("=== VESSEL II — Locked 8-Gate Headless DSP QA Report ===");
+    emit ("=== VESSEL DSP test report ===");
     int nPass = 0, nFail = 0, nPending = 0;
     for (const auto& g : results)
     {

@@ -5,14 +5,14 @@
 namespace vessel::dsp
 {
 //==============================================================================
-/** Analog Organic Bus:
-    1. Subtle tape/chassis micro-instability (1/f pink drift modulating a Hermite delay line above 120 Hz,
-       leaving sub-120 Hz phase-locked and mono-anchored).
-    2. Voice-gated analog thermal floor (-72..-48 dBFS band-limited pink thermal bed that smoothly fades
-       to exact 0.0 when no voices are active, preserving < -120 dBFS idle silence).
-    3. Optional independent sub-120 Hz LR4 M/S mono-anchoring discipline.
-    Driven by a deterministic seeded PRNG (resettable in QA mode). Fully bypassed with 0 latency and 0 CPU
-    when amount == 0, thermalFloor == 0, and monoAnchor == false. */
+/** Analogue "organic" bus:
+    1. Slight tape and chassis instability: 1/f drift moves a Hermite delay line above 120 Hz; below 120 Hz the
+       signal is left in phase and mono.
+    2. A noise floor while voices play (-72 to -48 dBFS, band-limited pink noise) that fades to exactly 0 when
+       nothing is playing, so silence stays below -120 dBFS.
+    3. Optional: an LR4 mid/side split that keeps everything below 120 Hz mono.
+    Uses a seeded PRNG (resettable for the tests). With amount == 0, thermalFloor == 0 and monoAnchor == false it
+    is bypassed: no latency, no CPU. */
 class OrganicBus
 {
 public:

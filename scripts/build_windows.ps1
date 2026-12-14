@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-    One-click local native Windows x64 (MSVC) Release build, QA & packager for VESSEL II.
+    Builds, tests and packages VESSEL for Windows x64 (MSVC, Release).
 .DESCRIPTION
-    Configures and builds VESSEL II (VST3 + Standalone + headless Vessel2QA & Vessel2PresetQA),
-    runs all headless DSP/control-plane/preset QA suites, runs pluginval (if installed on PATH),
-    and packages dist\windows\VESSEL-II-Windows-x64.zip.
+    Configures and builds the VST3, the standalone app, Vessel2QA and Vessel2PresetQA,
+    runs the DSP and preset tests, runs pluginval if it is on PATH,
+    and packages dist\windows\VESSEL-<version>-Windows-x64.zip.
 #>
 [CmdletBinding()]
 param(
@@ -23,7 +23,7 @@ try {
         $cmakeArgs += "-DVESSEL_JUCE_PATH=$JucePath"
     }
 
-    Write-Host "==> Configuring VESSEL II (Windows x64 MSVC)..." -ForegroundColor Cyan
+    Write-Host "==> Configuring VESSEL (Windows x64, MSVC)..." -ForegroundColor Cyan
     & cmake @cmakeArgs
     if ($LASTEXITCODE -ne 0) { throw "CMake configure failed ($LASTEXITCODE)" }
 
@@ -32,7 +32,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "CMake build failed ($LASTEXITCODE)" }
 
     if (-not $SkipQA) {
-        Write-Host "==> Running 8-Gate DSP & Control-Plane QA..." -ForegroundColor Cyan
+        Write-Host "==> Running the DSP and preset tests..." -ForegroundColor Cyan
         $qa = Get-ChildItem -Recurse -Filter Vessel2QA.exe $BuildDir | Select-Object -First 1
         & $qa.FullName --strict --stage4-qa
         if ($LASTEXITCODE -ne 0) { throw "Vessel2QA failed ($LASTEXITCODE)" }

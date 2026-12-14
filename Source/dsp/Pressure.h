@@ -332,7 +332,7 @@ public:
             bl[j] += tapMax[k + j] *
                      std::max(std::abs(wl[k + j]), std::abs(wr[k + j]));
         if (bl[0] + bl[1] + bl[2] + bl[3] > cT) {
-          // all 16 phases side by side in SIMD lanes (NEON / SSE): each tap's
+          // all 16 phases side by side in SIMD lanes (ARM / SSE): each tap's
           // sample is broadcast and multiplied into one aligned coefficient row
           V a[kVecs], b[kVecs];
           for (int v = 0; v < kVecs; ++v) {

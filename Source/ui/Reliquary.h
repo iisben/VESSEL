@@ -25,7 +25,7 @@ namespace ink
     const juce::Colour seamHi  { 0xff343b49 };
     const juce::Colour pewter  { 0xffbcc5d8 };   // secondary text (sharpened contrast on dark glass)
     const juce::Colour frost   { 0xfff3f7fc };   // primary text, values
-    const juce::Colour violet  { 0xffcc8eff };   // active / value (brightened electric neon purple)
+    const juce::Colour violet  { 0xffcc8eff };   // active / value (bright purple)
     const juce::Colour violetHi{ 0xffe6c6ff };   // specular lavender-violet highlight
     const juce::Colour chlorine{ 0xff4fe3cf };   // modulation
     const juce::Colour blood   { 0xffff3b5c };   // clipping only

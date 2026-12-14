@@ -130,7 +130,7 @@ void ReliquaryLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, in
 
     auto polar = [&] (float angle, float r) { return juce::Point<float> (c.x + r * std::sin (angle), c.y - r * std::cos (angle)); };
 
-    // neon purple ambient halo behind the dial
+    // purple halo behind the dial
     {
         juce::ColourGradient glow (violet.withAlpha (0.07f + 0.22f * fill), c.x, c.y, violet.withAlpha (0.0f), c.x + R * 1.05f, c.y, true);
         g.setGradientFill (glow);
@@ -233,7 +233,7 @@ void ReliquaryLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, in
             g.fillEllipse (capRect);
         }
 
-        // 4. subtle neon-purple ambient bounce reflecting onto the lower beveled skirt
+        // 4. faint purple reflection on the lower bevel
         if (fill > 0.01f || hot)
         {
             juce::ColourGradient bounce (violet.withAlpha (0.0f), c.x, c.y - rCap * 0.08f,
@@ -243,7 +243,7 @@ void ReliquaryLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, in
             g.fillEllipse (capRect.reduced (0.7f));
         }
 
-        // 5. machined beveled outer rim: crisp upper-left specular highlight + lower neon catchlight
+        // 5. machined beveled outer rim: crisp upper-left specular highlight + lower violet catchlight
         {
             juce::ColourGradient bevel (frost.withAlpha (hot ? 0.46f : 0.34f), c.x - rCap * 0.38f, capRect.getY(),
                                         violet.withAlpha (0.18f + 0.26f * fill), c.x + rCap * 0.38f, capRect.getBottom(), false);
@@ -279,7 +279,7 @@ void ReliquaryLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, in
         g.setColour (voidc.withAlpha (0.70f));
         g.fillPath (blade, juce::AffineTransform::translation (0.8f, 1.3f));
 
-        // neon edge + frost blade
+        // violet edge + frost blade
         g.setColour (violet.withAlpha (dragging ? 0.65f : 0.32f));
         g.strokePath (blade, juce::PathStrokeType (1.4f, juce::PathStrokeType::mitered, juce::PathStrokeType::rounded));
         g.setColour (dragging ? violetHi : frost.withAlpha (0.95f));

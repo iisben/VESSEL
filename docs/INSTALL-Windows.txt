@@ -1,5 +1,5 @@
-VESSEL 2.0 for Windows (64-bit)
-===============================
+VESSEL for Windows (64-bit)
+===========================
 
 VST3
 ----
@@ -7,23 +7,24 @@ Copy the whole VESSEL.vst3 folder to:
 
     C:\Program Files\Common Files\VST3\
 
-Keep the folder intact: the 379 wavetables live inside it, in VESSEL.vst3\Contents\Resources\Wavetables.
-Then rescan plug-ins in your DAW. VESSEL shows up as an instrument by iisben.
+Keep the folder as it is: the 379 wavetables are inside it, in VESSEL.vst3\Contents\Resources\Wavetables.
+Then rescan plug-ins in your DAW. VESSEL is listed as an instrument by iisben.
 
 Standalone
 ----------
-Run Standalone\VESSEL.exe. Keep the Wavetables folder next to it.
-Connected MIDI keyboards auto-connect on launch (audio input is disabled by default),
-and you can also play using your computer keyboard (KEYS button: A-' white, W-P black, Z/X octave, C/V velocity).
+Run Standalone\VESSEL.exe, with the Wavetables folder next to it.
+It connects to MIDI keyboards by itself and starts with audio input off.
+You can also play it from the computer keyboard: press KEYS, then use A to ' for white keys,
+W to P for black keys, Z/X for octave and C/V for velocity.
 
-User Presets & Settings
------------------------
-Stored automatically in:
+Settings
+--------
+MIDI Learn and window settings are saved in:
 
     %APPDATA%\VESSEL_II\
 
 Notes
 -----
-- All 379 CC0 wavetables and 116 factory presets (96 V1 + 20 V2 flagship) are bundled.
-- The build is not code-signed, so Windows SmartScreen may warn on first launch.
+- The 100 factory presets are built in.
+- The build is not code-signed, so SmartScreen may warn the first time.
   Choose "More info", then "Run anyway".

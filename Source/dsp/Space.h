@@ -418,21 +418,16 @@ private:
 };
 
 //==============================================================================
-/** Authentic BBD (Bucket Brigade Device) Analog Chorus (MN3009 / MN3007 / Dimension-D inspired):
-    - Clock-rate-modulated BBD delay lines: tau(t) = N_stg / (2 * f_clk(t)) driven by C-infinity rounded
-      analog triangle LFOs in anti-phase stereo (Mode I: 256-stage Juno; Mode II: 512-stage deep + warm
-      band-limited regen; Mode III: 4-tap dual-rate Ensemble).
-    - Exact complementary 64-bit TPT pre-emphasis (+6 dB @ 1.6 kHz) / de-emphasis (-6 dB @ 1.6 kHz)
-      and NE570-style 2:1 / 1:2 true-RMS compander (2-pole ripple-free detector, unity steady-state gain,
-      organic analog transient bloom, zero noise-floor pumping).
-    - Dark 4th-order analog anti-aliasing (pre-BBD) and clock-coupled anti-imaging (post-BBD) Cytomic
-      TPT low-pass filtering (6–10 kHz).
-    - 64-bit double-precision ring buffers with 4th-order-tangent 64-bit Cubic Hermite interpolation and
-      subtle 64-bit ADAA1 BBD charge-well soft saturation.
-    - Reuses VESSEL's Halfband2x polyphase allpass 2x oversampler ONLY on the wet BBD branch when
-      sr < 88.2 kHz (zero nested oversampling, 0 samples added dry latency).
-    - Sub-120 Hz phase-coherent LR4 crossover discipline keeps bass full-weight and mono-anchored
-      even at 100% wet without hollowing out the low end. */
+/** Bucket-brigade (BBD) chorus.
+    - The delay follows a modulated clock, tau(t) = N_stg / (2 * f_clk(t)), swept by rounded triangle LFOs in
+      opposite phase left and right. Mode I: 256 stages. Mode II: 512 stages, deeper, with a little dark
+      feedback. Ensemble: four taps at two rates.
+    - Pre-emphasis and matching de-emphasis (±6 dB at 1.6 kHz) around a 2:1 / 1:2 RMS compander, as in the
+      hardware (two-pole detector, unity gain at steady state).
+    - Anti-aliasing before the BBD and anti-imaging after it, 6-10 kHz, tied to the clock.
+    - 64-bit ring buffers with cubic Hermite reads and a gentle ADAA1 saturation of the stored charge.
+    - Below 88.2 kHz only the wet branch is 2x oversampled (Halfband2x), so the dry path gains no latency.
+    - An LR4 crossover keeps everything below 120 Hz dry and mono, so the bass stays full even at 100% wet. */
 class BbdChorus
 {
 public:
@@ -624,7 +619,7 @@ public:
 
             if (mode == ModeI)
             {
-                // Juno-60/106 MN3009 (256 stages, anti-phase clock modulation)
+                // MN3009 (256 stages, anti-phase clock modulation)
                 const double oct = 0.72 * depthCur;
                 fClkNomA = 40000.0;
                 fClkAL = 40000.0 * std::exp2 ( oct * lfo1);
@@ -634,7 +629,7 @@ public:
             }
             else if (mode == ModeII)
             {
-                // Deep MN3007 / CE-1 (512 stages, deep clock sweep + subtle dark analog regen)
+                // MN3007 (512 stages, deep clock sweep + a little dark feedback)
                 const double oct = 0.65 * depthCur;
                 fClkNomA = 52000.0;
                 fClkAL = 52000.0 * std::exp2 ( oct * lfo1);
@@ -645,7 +640,7 @@ public:
             }
             else
             {
-                // Ensemble: 4-tap dual-BBD (MN3009 primary + MN3007 quadrature shimmer, Solina/Dimension-D voicing)
+                // Ensemble: 4 taps on two BBDs (MN3009 plus an MN3007 in quadrature)
                 const double lfo2 = analogTriangle (phase2);
                 const double octA = 0.65 * depthCur;
                 const double octB = 0.28 * depthCur;

@@ -1,4 +1,4 @@
-  <Preset name="Init Vessel" category="Init" character="Clean|Static" author="iisben" description="The engine's defaults: sub stack, saw-ish table through the ladders, a little drone, dust and tape. Expression lightly routed so every patch starts playable." macros="Tone|Motion|Drive|Weight|Morph|Dust|Space|Bloom">
+  <Preset name="Init Vessel" category="Init" character="Clean|Static" author="iisben" description="Default settings: sub, a saw-like table through the ladder filters, a little drone, dust and tape. Velocity, mod wheel and aftertouch are lightly routed." macros="Tone|Motion|Drive|Weight|Morph|Dust|Space|Bloom">
     <P id="vel_dest1" v="flt_a_cut"/>
     <P id="vel_amt1" v="0.2"/>
     <P id="mw_dest1" v="wt_morph"/>
