@@ -1,12 +1,12 @@
 # VESSEL
 
-[![Latest Release](https://img.shields.io/github/v/release/iisben/VESSEL?color=8b5cf6&label=Latest%20Release)](https://github.com/iisben/VESSEL/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/iisben/VESSEL?label=VESSEL&color=8b5cf6&labelColor=17131f&style=flat-square&logo=github&cacheSeconds=300)](https://github.com/iisben/VESSEL/releases/latest)
 
 [**Download published builds for macOS, Windows and Linux**](https://github.com/iisben/VESSEL/releases/latest) · [All releases](https://github.com/iisben/VESSEL/releases)
 
 VESSEL is a dark, spacious polyphonic hybrid synth for cinematic scoring, witch house and IDM. See the [sound direction and artist comparisons](docs/sound-direction.md). The sound starts in a sub oscillator pair, a wavetable oscillator, FM, a drone, noise and a granular looper, then runs through five sections: **Source → Ruin → Shape → Space → Pressure**. The last one keeps the low end mono and the output under a true-peak ceiling. It runs as a VST3, an AU (macOS) or a standalone app.
 
-![VESSEL, Source section](docs/images/stage0.png)
+![VESSEL 2.1.4, Source section](docs/images/stage0.png)
 
 ## VESSEL 2.1.4
 
