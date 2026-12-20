@@ -29,34 +29,6 @@ See the [audio checks and build notes](docs/2.1-audio.md) for measurements, know
 
 ![VESSEL Detail controls](docs/images/detail.png)
 
-## Demos from the original bank
-
-Five single-instance renders, 48 kHz, no outside effects or layering. They were recorded with the original preset bank, which is kept in `Presets/Archive/`.
-
-> GitHub mutes embedded videos. Click the speaker icon in a player to hear it.
-
-### 1. Cathedral Organ
-
-https://github.com/user-attachments/assets/07af5b67-76d8-41ce-b92d-2d9a846cfede
-
-### 2. Titan Horn
-
-https://github.com/user-attachments/assets/f78396d7-5f12-4244-a275-57bb8f9d1e2b
-
-### 3. War Taiko
-
-https://github.com/user-attachments/assets/3435c216-ee33-42ca-9bee-d8499a7918c6
-
-### 4. Choir of Ash
-
-https://github.com/user-attachments/assets/020aba28-49af-4a02-9fdf-6d9cb702a902
-
-### 5. Monument
-
-https://github.com/user-attachments/assets/5147929c-6baf-45ee-9b01-439ebcf830f9
-
----
-
 ## Sections
 
 | II · Ruin (Tilt, Tube, Bias, Crush, VHS, Motor) | III · Shape (Ladders, Follower, Unmask, Vox, Resonator) |
