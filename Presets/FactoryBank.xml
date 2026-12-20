@@ -22709,11 +22709,13 @@
     <P id="mac1_dest3" v="ott_high"/>
     <P id="mac1_amt3" v="0.279167"/>
     <P id="mac2_dest1" v="gran_mix"/>
-    <P id="mac2_amt1" v="0.33"/>
+    <P id="mac2_amt1" v="0.48"/>
     <P id="mac2_dest2" v="gran_size"/>
     <P id="mac2_amt2" v="-0.191766"/>
     <P id="mac2_dest3" v="gran_spray"/>
     <P id="mac2_amt3" v="0.73"/>
+    <P id="mac2_dest4" v="gran_chance"/>
+    <P id="mac2_amt4" v="0.44"/>
     <P id="mac3_dest1" v="lfo1_warp"/>
     <P id="mac3_amt1" v="0.425"/>
     <P id="mac3_dest2" v="wt_pwm"/>

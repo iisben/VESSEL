@@ -316,6 +316,8 @@ def voice(name, category, recipe, settings, desc):
             p[key] = float(value)
         else:
             p[key] = value.replace('_', ' ')
+    if name == 'Grain Elevator':
+        character[1].update(gran_mix=.89, gran_chance=.82)
     if name == 'Noon Bell':
         tone[1].pop("fm_index")
         tone[1].update(res_bright=.28, res_pos=.43)
