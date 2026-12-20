@@ -6,11 +6,13 @@
 
 VESSEL is a dark, spacious polyphonic hybrid synth for cinematic scoring, witch house and IDM. See the [sound direction and artist comparisons](docs/sound-direction.md). The sound starts in a sub oscillator pair, a wavetable oscillator, FM, a drone, noise and a granular looper, then runs through five sections: **Source → Ruin → Shape → Space → Pressure**. The last one keeps the low end mono and the output under a true-peak ceiling. It runs as a VST3, an AU (macOS) or a standalone app.
 
-![VESSEL 2.1.4, Source section](docs/images/stage0.png)
+![VESSEL 2.1.5, Source section](docs/images/stage0.png)
 
-## VESSEL 2.1.4
+## VESSEL 2.1.5
 
-The resonator now supports all 16 voices. A key played again during a handoff leaves the outgoing sound fading smoothly. Dense aftertouch, bend and continuous controller messages feed the existing modulation clock directly. This saves work at small buffer sizes while keeping full oscillator, filter and oversampling quality. Note events still land at the requested sample.
+Grain keeps recording while a loop plays. Releasing Freeze or Stutter lets new grains read continuous audio. Moving Size or Density leaves grains already playing at their original level, and pitched loops fade smoothly through their boundaries.
+
+The resonator supports all 16 voices. A key played again during a handoff leaves the outgoing sound fading smoothly. Dense aftertouch, bend and continuous controller messages feed the existing modulation clock directly. This saves work at small buffer sizes while keeping full oscillator, filter and oversampling quality. Note events still land at the requested sample.
 
 This source tree includes a new [250-sound factory bank](PRESETS.md) with 90 cinematic, 82 witch house and 78 IDM patches. Type a name, instrument or playing technique in the browser to narrow the list. The arrows load sounds and Page Up and Page Down change categories.
 
@@ -59,11 +61,11 @@ See the [audio checks and build notes](docs/2.1-audio.md) for measurements, know
 
 ## Installing
 
-Choose the archive for your system from the [releases page](https://github.com/iisben/VESSEL/releases). The filenames below use 2.1.4 as an example. Check the version in the archive you downloaded.
+Choose the archive for your system from the [releases page](https://github.com/iisben/VESSEL/releases). The filenames below use 2.1.5 as an example. Check the version in the archive you downloaded.
 
 ### macOS (Apple Silicon and Intel)
 
-Unzip `VESSEL-2.1.4-macOS-Universal.zip` (or the separate VST3 or AU zip) and copy:
+Unzip `VESSEL-2.1.5-macOS-Universal.zip` (or the separate VST3 or AU zip) and copy:
 
 - `VESSEL.vst3` to `~/Library/Audio/Plug-Ins/VST3/`
 - `VESSEL.component` to `~/Library/Audio/Plug-Ins/Components/`
@@ -77,7 +79,7 @@ xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/VESSEL.vst3 ~/Libra
 
 ### Windows (64-bit)
 
-Unzip `VESSEL-2.1.4-Windows-x64.zip` and copy the whole `VESSEL.vst3` folder to:
+Unzip `VESSEL-2.1.5-Windows-x64.zip` and copy the whole `VESSEL.vst3` folder to:
 
 ```text
 C:\Program Files\Common Files\VST3\
@@ -90,9 +92,9 @@ Keep the folder as it is, because the wavetables are inside it. The standalone a
 Extract the archive and copy the whole `VESSEL.vst3` folder to `~/.vst3/`:
 
 ```bash
-tar -xzf VESSEL-2.1.4-Linux-x86_64.tar.gz
+tar -xzf VESSEL-2.1.5-Linux-x86_64.tar.gz
 mkdir -p ~/.vst3
-cp -r VESSEL-2.1.4-Linux-x86_64/VESSEL.vst3 ~/.vst3/
+cp -r VESSEL-2.1.5-Linux-x86_64/VESSEL.vst3 ~/.vst3/
 ```
 
 Then rescan plug-ins in your DAW. The standalone app is `Standalone/VESSEL`.

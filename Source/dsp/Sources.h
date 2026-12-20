@@ -289,7 +289,12 @@ public:
         sr = sampleRate;
         const int len = (int) (sr * 6.0f);
         bufL.prepare (len); bufR.prepare (len);
-        writeCount = 0; loopActive = false; frozenLatch = false;
+        // The recorder must run continuously, including during a long hold.
+        // Reserve half a ring for a stable copy before live input can overwrite it.
+        const int capacity = (int) bufL.buf.size() / 2;
+        heldL.prepare (capacity - 4); heldR.prepare (capacity - 4);
+        writeCount = captureEnd = loopStart = 0;
+        loopActive = frozenLatch = wasOn = false;
         for (auto& g : grains) g.active = false;
         for (size_t i = 0; i < hannT.size(); ++i) { const float sn = std::sin (kPi * (float) i / 512.0f); hannT[i] = sn * sn; }
         rng.seed (777u);
@@ -314,20 +319,29 @@ public:
         if (ctrlSpan <= 0) ctrlSpan = n;
         if (! p.on)
         {
-            // keep recording so engaging it is instant
+            // The outer bypass fade has reached zero. Never resume a paused
+            // read head after its old audio has fallen out of the ring.
+            if (wasOn)
+            {
+                for (auto& g : grains) g.active = false;
+                spawnCounter = 0.0f;
+                mixR.reset();
+                wasOn = false;
+            }
             for (int i = 0; i < n; ++i) { bufL.push (l[i]); bufR.push (r[i]); ++writeCount; }
             loopActive = false; frozenLatch = false;
             beatPos += (double) n * bpm / (60.0 * sr);
             return;
         }
 
+        wasOn = true;
         const int grainLen = std::max (16, (int) (p.sizeMs * 0.001f * sr));
         const float rate = semis (p.pitch);
         const float overlap = p.density * p.sizeMs * 0.001f;
         const float norm = 1.0f / std::pow (std::max (0.5f, 0.5f * overlap), 0.7f);
         const double beatInc = bpm / (60.0 * sr);
         const int divSamples = std::max (64, (int) (p.divBeats * 60.0 / bpm * sr));
-        if (isCtrlTick) mixR.to (p.mix, ctrlSpan);
+        if (isCtrlTick || ! mixR.primed) mixR.to (p.mix, ctrlSpan);
 
         for (int i = 0; i < n; ++i)
         {
@@ -342,23 +356,29 @@ public:
                 lastSlot = slot;
                 if (! frozenLatch)
                 {
-                    loopActive = false;
-                    if (p.chance > 0.0f && rng.uni() < p.chance) engage (divSamples);
+                    if (p.chance > 0.0f && rng.uni() < p.chance && writeCount + 1 >= divSamples)
+                        engage (divSamples);
+                    else
+                        loopActive = false;
                 }
             }
 
-            if (! loopActive) { bufL.push (l[i]); bufR.push (r[i]); ++writeCount; }
-            else
+            // Stopping the writer here joined unrelated samples when the
+            // effect released. Every later live grain could replay that edge.
+            if (loopActive)
             {
+                preserveCapture();
                 scan += (double) p.stretch;
                 if (scan >= (double) loopLen) scan -= (double) loopLen;
             }
+
+            bufL.push (l[i]); bufR.push (r[i]); ++writeCount;
 
             // grain scheduler
             spawnCounter -= 1.0f;
             if (spawnCounter <= 0.0f)
             {
-                spawn (grainLen, rate, p);
+                spawn (grainLen, rate, norm, p);
                 spawnCounter += sr / std::max (0.5f, p.density) * (1.0f + 0.5f * p.spray * rng.bip());
             }
 
@@ -366,7 +386,7 @@ public:
             for (auto& g : grains)
             {
                 if (! g.active) continue;
-                float w = hann ((float) g.age / (float) g.len);
+                float w = hann ((float) g.age / (float) g.len) * g.gain;
                 double pos = g.pos;
                 if (g.looped)
                 {
@@ -376,11 +396,11 @@ public:
                     pos = (double) g.start + rel;
                     // Fade through the splice and keep the sinc wings away from stale data.
                     const double edge = std::min (rel, (double) g.span - rel);
-                    w *= smootherStep ((float) ((edge - 24.0) / std::min (0.0015 * sr, 0.5 * (double) g.span - 24.0)));
+                    w *= smootherStep ((float) (edge - SincReader::taps / 2) * g.fadeScale);
                 }
-                const double idx = pos - (double) (writeCount - bufL.w) ;   // map absolute → ring index
+                const double idx = pos - (double) (g.held ? g.origin : writeCount - bufL.w);
                 float yl, yr;
-                SincReader::stereo (*g.kernel, bufL, bufR, idx, yl, yr);
+                SincReader::stereo (*g.kernel, g.held ? heldL : bufL, g.held ? heldR : bufR, idx, yl, yr);
                 wl += yl * w * g.gl;
                 wr += yr * w * g.gr;
                 g.pos += (double) g.rate;
@@ -388,8 +408,8 @@ public:
             }
 
             const float mix = mixR.next();
-            l[i] = l[i] * (1.0f - mix) + wl * norm * mix;
-            r[i] = r[i] * (1.0f - mix) + wr * norm * mix;
+            l[i] = l[i] * (1.0f - mix) + wl * mix;
+            r[i] = r[i] * (1.0f - mix) + wr * mix;
         }
     }
 
@@ -407,19 +427,43 @@ private:
     struct Grain
     {
         const SincReader::PhaseBank* kernel = nullptr;
-        int64_t start = 0, span = 0;
+        int64_t start = 0, span = 0, origin = 0;
+        float gain = 1.0f, fadeScale = 1.0f;
+        bool held = false;
         double pos = 0; float rate = 1, gl = 1, gr = 1; int len = 0, age = 0; bool active = false, looped = false;
     };
 
     void engage (int len)
     {
-        loopLen = std::min<int64_t> (len, (int64_t) (bufL.buf.size() / 2));
-        loopStart = writeCount - loopLen;
+        if (! loopActive)
+        {
+            captureEnd = writeCount;
+            copied = 0;
+        }
+        loopLen = std::min<int64_t> (len, (int64_t) heldL.buf.size());
+        loopStart = captureEnd - loopLen;
         scan = 0.0;
         loopActive = true;
     }
 
-    void spawn (int len, float rate, const Params& p)
+    // The live ring holds at least six seconds. A capture occupies at most
+    // half. Wait out all grains from any previous hold (500 ms max), then
+    // copy two stereo frames per sample, oldest first. Even at the minimum
+    // ring size the copy and all live readers finish before overwrite.
+    void preserveCapture() noexcept
+    {
+        const int capacity = (int) heldL.buf.size();
+        if (copied == capacity || writeCount - captureEnd < (int64_t) (0.75f * sr)) return;
+        for (int j = 0; j < 2; ++j)
+        {
+            const auto src = (size_t) ((captureEnd - capacity + copied) & bufL.mask);
+            heldL.buf[(size_t) copied] = bufL.buf[src];
+            heldR.buf[(size_t) copied] = bufR.buf[src];
+            ++copied;
+        }
+    }
+
+    void spawn (int len, float rate, float norm, const Params& p)
     {
         for (auto& g : grains)
         {
@@ -427,6 +471,11 @@ private:
             const bool rev = rng.uni() < p.reverse;
             g.rate = rev ? -rate : rate;
             g.kernel = &reader->forPitch (p.pitch);
+            // Changing Size or Density must not jump the level of active
+            // grains. Each carries its own compensation under the Hann window.
+            g.gain = norm;
+            g.held = loopActive && copied == (int) heldL.buf.size();
+            g.origin = captureEnd - (int64_t) heldL.buf.size();
             g.start = loopStart;
             g.span = loopLen;
             g.len = len; g.age = 0; g.active = true;
@@ -436,6 +485,9 @@ private:
             if (loopActive)
             {
                 g.looped = true;
+                // Keep the taper long enough in output time at +12/+24 st.
+                const double room = 0.5 * (double) loopLen - SincReader::taps / 2;
+                g.fadeScale = (float) (1.0 / std::min (0.0025 * sr * std::max (1.0f, rate), room));
                 g.pos = (double) loopStart + scan + (double) (p.spray * rng.uni() * (float) loopLen);
                 if (rev) g.pos += (double) len * rate;
             }
@@ -452,8 +504,10 @@ private:
     }
 
     float sr = 48000.0f, spawnCounter = 0.0f;
-    DelayLine bufL, bufR;
-    int64_t writeCount = 0, loopStart = 0, loopLen = 1, lastSlot = -1;
+    DelayLine bufL, bufR, heldL, heldR;
+    int copied = 0;
+    bool wasOn = false;
+    int64_t writeCount = 0, captureEnd = 0, loopStart = 0, loopLen = 1, lastSlot = -1;
     double scan = 0.0, beatPos = 0.0, bpm = 120.0;
     bool loopActive = false, frozenLatch = false, hostPlaying = false;
     std::array<Grain, 40> grains;

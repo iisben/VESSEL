@@ -3235,6 +3235,61 @@ GateResult runStage4ControlPlaneQA (const fs::path& outDir)
                 "10 kHz moving error " + fmt (worst, 1) + " dB, +24 st stopband " + fmt (worstAlias, 1) + " dB");
     }
 
+    // The stutter division is deliberately a non-integer number of cycles.
+    // A stopped recorder turns the phase difference on release into an impulse.
+    {
+        double largestStep = 0.0, curvature = 0.0, weakestPeak = 1.0;
+        bool valid = true;
+        enum Scenario { stutter, upTwoOctaves, backwards, thaw, densityJump, longHold };
+        for (auto scenario : { stutter, upTwoOctaves, backwards, thaw, densityJump, longHold })
+        {
+            dsp::GranularLooper cloud;
+            cloud.prepare (48000.0f);
+            dsp::GranularLooper::Params gp;
+            gp.on = true; gp.mix = 1.0f; gp.spray = 0.0f;
+            gp.sizeMs = 100.0f; gp.density = 20.0f;
+            gp.chance = scenario <= backwards ? 0.46f : 0.0f;
+            gp.pitch = scenario == upTwoOctaves ? 24.0f : 0.0f;
+            gp.reverse = scenario == backwards ? 1.0f : 0.0f;
+            double previous = 0.0, previousDelta = 0.0, peak = 0.0;
+            const int frames = (scenario == longHold ? 14 : 4) * 48000;
+            for (int start = 0; start < frames; start += 64)
+            {
+                float l[64], r[64];
+                for (int i = 0; i < 64; ++i)
+                {
+                    // Hold over a full ring wrap against silence, then release.
+                    l[i] = scenario == longHold && start >= 48000 ? 0.0f
+                         : (float) (0.25 * std::sin (kTwoPiD * 37.0 * (start + i) / 48000.0));
+                    r[i] = -l[i];
+                }
+                gp.freeze = start >= 48000 && ((scenario == thaw && start < 54000)
+                                          || (scenario == longHold && start < 13 * 48000));
+                if (scenario == densityJump) gp.density = (start / 4096) % 2 ? 78.0f : 20.0f;
+                cloud.process (l, r, 64, gp);
+                for (int i = 0; i < 64; ++i)
+                {
+                    const double delta = l[i] - previous;
+                    valid = valid && std::isfinite (l[i]) && std::abs (l[i] + r[i]) < 1.e-5f;
+                    if (start >= 24000)
+                    {
+                        largestStep = std::max (largestStep, std::abs (delta));
+                        curvature = std::max (curvature, std::abs (delta - previousDelta));
+                        if (scenario != longHold || start >= 12 * 48000)
+                            peak = std::max (peak, std::abs ((double) l[i]));
+                        if (scenario == longHold && start >= 13 * 48000 + 24000)
+                            valid = valid && std::abs (l[i]) < 1.e-6f;
+                    }
+                    previous = l[i]; previousDelta = delta;
+                }
+            }
+            weakestPeak = std::min (weakestPeak, peak);
+        }
+        record ("Grain continuity", valid && largestStep < 0.01 && curvature < 0.001 && weakestPeak > 0.1,
+                "37 Hz, max step " + fmt (largestStep, 6) + ", second difference " + fmt (curvature, 6)
+                + ", weakest peak " + fmt (weakestPeak, 3));
+    }
+
     // 1) Macros 1-4: labels and several bipolar destinations each
     {
         auto p = makeProcessor (sr, 512);
