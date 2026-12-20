@@ -517,6 +517,7 @@ public:
     float excFreq = 6000, excAmount = 0.25f, excHarm = 0.4f;
     bool clipOn = true;
     float ceilingDb = -0.3f, gainDb = 0;
+    bool guardOn = false;
   };
 
   void prepare(float sampleRate, int maxBlock) {
@@ -540,6 +541,7 @@ public:
     clipped = 0;
     excFade.prepare(osr);
     clipFade.prepare(osr);
+    guard.prepare(sampleRate);
     tp.prepare(sampleRate);
     resetAdaa();
     osActive = true;
@@ -564,6 +566,7 @@ public:
     tpActive = clipOn;
     os.reset();
     tp.reset();
+    guard.reset();
     pre[0].reset();
     pre[1].reset();
     post[0].reset();
@@ -626,6 +629,8 @@ public:
         }
     }
     const bool clipLive = p.clipOn || !clipFade.settled(p.clipOn);
+    const bool protect = p.guardOn && p.clipOn;
+    float trim = guard.gain, trimStep = 0.0f;
     int hits = 0;
 
     for (int i = 0; i < m; ++i) {
@@ -640,8 +645,20 @@ public:
         }
       }
       const float g = gainR.next(), c = std::max(1.0e-5f, ceilR.next());
-      x[0] *= g;
-      x[1] *= g;
+      if ((i & 3) == 0 && (protect || guard.reduction > 0.0f || guard.gain < 1.0f)) {
+        const int j = i / 4;
+        const float peak = std::max(std::abs(l[j]), std::abs(r[j])) * g;
+        trim = guard.gain;
+        trimStep = 0.25f * (guard.next(peak, protect ? c : 0.0f) - trim);
+      }
+      if ((i & 3) == 3) {
+        trim = guard.gain;
+        trimStep = 0.0f;
+      } else {
+        trim += trimStep;
+      }
+      x[0] *= g * trim;
+      x[1] *= g * trim;
 
       // Phase-aligned 1-oversampled-sample dry delay matching ADAA2 clipper's
       // triangular kernel center
@@ -817,12 +834,60 @@ private:
   }
 
   float baseSr = 48000.0f, osr = 192000.0f;
-  LinearPhase4xOs os;
+  LinearPhaseOs os;
   Svf pre[2], post[2], outDc[2];
   BypassFade excFade, clipFade;
   Ramp gainR, ceilR, amtR;
   double excX1[2]{}, excF1Prev[2]{}, clipX1[2]{}, clipX2[2]{};
   float clipDry[2]{}, padBuf[2][4]{};
+  // The interpolation FIR already delays the signal by 26.75 base samples.
+  // Use that time to ease the stereo gain down before the soft knee. Two
+  // 12-sample box filters give the attack a triangular slope in 23 samples.
+  struct PeakGuard {
+    static constexpr int size = 12;
+    float a[size]{}, b[size]{};
+    double sumA = 0, sumB = 0;
+    int index = 0, hold = 0, holdSamples = 0;
+    float gain = 1.0f, reduction = 0.0f, release = 0.0f;
+
+    void reset() noexcept {
+      std::fill_n(a, size, 0.0f);
+      std::fill_n(b, size, 0.0f);
+      sumA = sumB = 0;
+      index = hold = 0;
+      gain = 1.0f;
+      reduction = 0.0f;
+    }
+
+    void prepare(float sr) noexcept {
+      holdSamples = 32 + (int)std::lround(0.003f * sr);
+      release = std::exp(-1.0f / (0.023f * sr));
+      reset();
+    }
+
+    float next(float peak, float ceiling) noexcept {
+      const float threshold = ceiling * 0.86f;
+      const float need = ceiling > 0 && peak > threshold ? 1.0f - threshold / peak : 0.0f;
+      if (need > reduction) {
+        reduction = need;
+        hold = holdSamples;
+      } else if (hold > 0) {
+        --hold;
+      } else {
+        reduction = std::max(need, reduction * release);
+        if (reduction < 1.0e-6f) reduction = 0.0f;
+      }
+      sumA += (double)reduction - a[index];
+      a[index] = reduction;
+      const float smooth = (float)(sumA / size);
+      sumB += (double)smooth - b[index];
+      b[index] = smooth;
+      if (++index == size) index = 0;
+      gain = std::clamp(1.0f - (float)(sumB / size), 0.0f, 1.0f);
+      return gain;
+    }
+  } guard;
+
   int pad4x = 0, padIdx = 0;
   bool osActive = true, tpActive = true;
 };

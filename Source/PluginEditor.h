@@ -3,7 +3,6 @@
 #include "PluginProcessor.h"
 #include "ui/Reliquary.h"
 #include "ui/Backdrop.h"
-#include "ui/Torch.h"
 #include "ui/Panels.h"
 
 /** VESSEL editor. Logical canvas 1240 x 780, scaled uniformly when the window is resized.
@@ -31,9 +30,6 @@ public:
     void selectModPage (int page) { mod->select (page); }
     /** Rings every modulation destination, as during a drag (also used by the snapshot tool). */
     void setDropPreview (bool);
-    /** The torch (the mouse as a flashlight in a dark panel); for snapshots it can be held at a point. */
-    void setTorch (bool);
-    void aimTorch (std::optional<juce::Point<float>> p) { torch.aim (p); }
     /** Computer keyboard musical typing (auto-enabled in Standalone, optional toggle in DAWs). */
     void setQwertyKeys (bool on);
     void releaseAllQwertyNotes();
@@ -61,14 +57,13 @@ private:
     juce::Component canvas;
     std::unique_ptr<vessel::ui::Header> header;
     std::unique_ptr<vessel::ui::Spine> spine;
-    std::array<std::unique_ptr<vessel::ui::StagePage>, 5> pages;
+    std::array<std::unique_ptr<vessel::ui::StagePage>, 6> pages;
     std::unique_ptr<vessel::ui::MasterRail> rail;
     std::unique_ptr<vessel::ui::ModPanel> mod;
     std::unique_ptr<vessel::ui::PresetBrowser> browser;
-    vessel::ui::Torch torch;
     vessel::ui::InfoPopup infoPopup;
 
-    int stage = 0;
+    int stage = 0, lastStage = 0;
     bool glWasAlive = false;
 
     // Computer keyboard piano state (A-K / W-P chromatic keys, Z/X octave, C/V velocity)

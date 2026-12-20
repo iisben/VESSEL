@@ -1,4 +1,6 @@
 #pragma once
+#include <utility>
+#include "SincReader.h"
 
 #include "Common.h"
 
@@ -36,7 +38,7 @@ struct MagneticTransformerCore
         dc.reset();
     }
 
-    /** Process one sample at the configured (2x/4x oversampled) rate.
+    /** Process one sample at the configured (4x/8x oversampled) rate.
         lfKey: pre-stage signal used to track low-frequency magnetic flux (can equal x).
         driveAmt, hystAmt in [0, 1]; gainIn >= 1.0; makeup scales output; extBias shifts static B-H point. */
     inline double processSample (double x, double lfKey, double driveAmt, double hystAmt,
@@ -89,7 +91,10 @@ struct MagneticTransformerCore
         magM = flushDenormal (magM + aRem * (yBh - magM));
 
         // 5. Remove static operating-point offset, apply calibrated makeup, transformer HF silk & 5 Hz DC block
-        const double yCal = (yBh - fastTanhD (statBias)) * makeup;
+        // BiasModulator supplies at most 0.3 + 0.5 + 0.075. In this
+        // interval the single-division approximation is accurate to 1e-14.
+        const double offset = std::abs (statBias) <= 0.9 ? fastTanhLadder (statBias) : fastTanhD (statBias);
+        const double yCal = (yBh - offset) * makeup;
         silkZ = flushDenormal (silkZ + aSilk * (yCal - silkZ));
         return dc.process (silkZ);
     }
@@ -104,7 +109,7 @@ struct MagneticTransformerCore
 
 //==============================================================================
 /** (6) Tube drive with second-order ADAA, followed by the hysteresis and transformer stage. Runs inside RuinCore's
-    4x oversampled block. Three bias modes (triode, pentode, starved), each with closed-form F0, F1 and F2
+    4x/8x oversampled block. Three bias modes (triode, pentode, starved), each with closed-form F0, F1 and F2
     antiderivatives and a midpoint fallback for tiny steps. Low-frequency flux moves the transformer's operating
     point. Also: a ~5 Hz DC blocker, a dry mix aligned to the 1-sample ADAA delay, and a crossfade when the mode
     changes. */
@@ -154,7 +159,7 @@ public:
             case 0:   // triode: soft, asymmetric -> 2nd harmonic
             {
                 const double off = 0.45 * b;
-                return fastTanhD (x + off) - fastTanhD (off);
+                return fastTanhD (x + off) - fastTanhLadder (off);
             }
             case 1:   // pentode: sharper knee, odd-dominant harmonic bite (exact F1 & F2)
             {
@@ -190,13 +195,13 @@ public:
             case 0:
             {
                 const double off = 0.45 * b;
-                return tanhF1 (x + off) - x * fastTanhD (off);
+                return tanhF1 (x + off) - x * fastTanhLadder (off);
             }
             case 1:
             {
                 constexpr double alpha = 0.40;
                 const double off = 0.15 * b;
-                const double t0 = fastTanhD (off);
+                const double t0 = fastTanhLadder (off);
                 const double t0_2 = t0 * t0;
                 const double c0 = t0 + alpha * t0_2 * t0 * (1.0 - t0_2);
                 const double u = x + off;
@@ -228,13 +233,13 @@ public:
             case 0:
             {
                 const double off = 0.45 * b;
-                return tanhF2 (x + off) - 0.5 * x * x * fastTanhD (off);
+                return tanhF2 (x + off) - 0.5 * x * x * fastTanhLadder (off);
             }
             case 1:
             {
                 constexpr double alpha = 0.40;
                 const double off = 0.15 * b;
-                const double t0 = fastTanhD (off);
+                const double t0 = fastTanhLadder (off);
                 const double t0_2 = t0 * t0;
                 const double c0 = t0 + alpha * t0_2 * t0 * (1.0 - t0_2);
                 const double u = x + off;
@@ -296,9 +301,17 @@ public:
     void process (float* l, float* r, int m, const Params& p)
     {
         mixS.set (p.on ? p.mix : 0.0f);
-        if (! p.on && mixS.cur < 1.0e-4f)
+        // Macro-controlled drives often start fully dry. Retain the exact
+        // one-tick alignment without evaluating a silent nonlinear branch.
+        if ((! p.on || p.mix <= 0.0f) && mixS.cur < 1.0e-5f)
         {
             mixS.snap (0.0f);
+            if (p.on)
+            {
+                driveS.snap (p.drive);
+                biasS.snap (p.bias);
+                outS.snap (dbToGain (p.outDb) / (1.0f + 1.6f * p.drive));
+            }
             for (int i = 0; i < m; ++i)
             {
                 const float dl = dryPrev[0]; dryPrev[0] = l[i]; l[i] = dl;
@@ -312,10 +325,22 @@ public:
         if (! modePrimed) { curMode = oldMode = p.mode; modeFade = 0.0f; modePrimed = true; }
         else if (p.mode != curMode) { oldMode = curMode; curMode = p.mode; modeFade = 1.0f; }
 
+        if (curMode == 0) render<true> (l, r, m);
+        else              render<false> (l, r, m);
+    }
+
+private:
+    // Specialize the triode loop to avoid per-sample mode dispatch.
+    // Bias and mode automation still refresh the two saved antiderivatives.
+    template<bool Triode>
+    void render (float* __restrict l, float* __restrict r, int m) noexcept
+    {
+        const bool steady = juce::exactlyEqual (driveS.cur, driveS.target + driveS.a * (driveS.cur - driveS.target));
+        const double heldGain = steady ? std::exp2 ((double) driveS.cur * 6.643856) : 1.0;
         for (int i = 0; i < m; ++i)
         {
             const float d  = driveS.next(), b = biasS.next(), mx = mixS.next(), o = outS.next();
-            const double g = std::exp2 ((double) d * 6.643856);   // 0..40 dB
+            const double g = steady ? heldGain : std::exp2 ((double) d * 6.643856);   // 0..40 dB
             const double bd = (double) b;
 
             const float dryL = dryPrev[0]; dryPrev[0] = l[i];
@@ -345,8 +370,8 @@ public:
             const double inL = rawL * g + magBiasL;
             const double inR = rawR * g + magBiasR;
 
-            double yl = stepChannel (0, inL, bd, curMode);
-            double yr = stepChannel (1, inR, bd, curMode);
+            double yl = stepChannel (0, inL, bd, Triode ? 0 : curMode);
+            double yr = stepChannel (1, inR, bd, Triode ? 0 : curMode);
 
             if (modeFade > 0.0f)
             {
@@ -375,8 +400,7 @@ public:
         }
     }
 
-private:
-    double stepChannel (int c, double x0, double b, int mode) noexcept
+    [[gnu::always_inline]] inline double stepChannel (int c, double x0, double b, int mode) noexcept
     {
         prevX1[c] = x1[c];
         prevX2[c] = x2[c];
@@ -417,7 +441,7 @@ private:
 //==============================================================================
 /** (10) Analog bias modulator: programme-dependent supply sag (gain drops + bias walks as current is drawn)
     feeding the 64-bit stateful Magnetic Hysteresis & Iron Transformer core with LF-flux dynamic-bias modulation,
-    ADAA1 on the static B-H curve, head-gap HF silk, and ~5 Hz 64-bit DC blocking. Runs at the 4x rate. */
+    ADAA1 on the static B-H curve, head-gap HF silk, and ~5 Hz 64-bit DC blocking. Runs at the 4x/8x rate. */
 class BiasModulator
 {
 public:
@@ -480,9 +504,9 @@ private:
 };
 
 //==============================================================================
-/** The non-linear core of RUIN in one 4x Type-I linear-phase FIR oversampled block:
+/** The non-linear core of RUIN in one 4x/8x Type-I linear-phase FIR oversampled block:
     (6) ADAA2 tube + iron transformer -> (15) post tilt -> (10) magnetic hysteresis bias core.
-    Uses equiripple linear-phase halfband FIR + exact integer oversampled padding (0..3 samples at 4x)
+    Uses equiripple linear-phase halfband FIR + exact integer oversampled padding
     so total active latency is an exact linear-phase integer (0-sample PDC error, phase-exact sub alignment),
     and bypasses cleanly at 0-sample latency when nonlinear drive stages are off or at 0% drive. */
 class RuinCore
@@ -503,10 +527,10 @@ public:
     void prepare (float sampleRate, int maxBlock)
     {
         baseSr = sampleRate;
-        osr = 4.0f * sampleRate;
-        os.prepare (maxBlock);
-        const int q = (int) std::llround (((double) os.getLatencyInSamples() + 0.25) * 4.0);
-        pad4x = (4 - (q & 3)) & 3;
+        // At double host rates the 4x path already reaches at least 352.8 kHz.
+        factor = sampleRate < 88200.0f ? 8 : 4;
+        osr = (float) factor * sampleRate;
+        os.prepare (maxBlock, factor == 8);
         tube.prepare (osr);
         bias.prepare (osr);
         tilt[0].reset(); tilt[1].reset();
@@ -516,7 +540,7 @@ public:
             outDc[c].reset();
         }
         biasFade.prepare (osr);
-        dry.setSize (2, maxBlock * 4);
+        dry.setSize (2, maxBlock * factor);
         resetPads();
         osActive = true;   // standalone callers (QA / lab) default to active; processor snap() configures true 0-latency bypass
     }
@@ -525,7 +549,7 @@ public:
     float latency() const
     {
         if (! osActive) return 0.0f;
-        return os.getLatencyInSamples() + (float) (1 + pad4x) * 0.25f;
+        return os.getLatencyInSamples() + 2.0f / (float) factor;
     }
 
     void snapBias (bool on) { biasFade.snap (on); }
@@ -576,8 +600,8 @@ public:
         }
 
         os.processUp (l, r, n);
-        const int m = n * 4;
-        const int mCtrl = ctrlSpan * 4;
+        const int m = n * factor;
+        const int mCtrl = ctrlSpan * factor;
         float* ul = os.upL();
         float* ur = os.upR();
 
@@ -606,14 +630,11 @@ public:
         }
         else if (on) bias.process (ul, ur, m, p.bias, isCtrlTick, mCtrl);
 
-        if (pad4x > 0)
+        // Both FIR cascades need one pad tick alongside the one-tick ADAA2 delay.
+        for (int i = 0; i < m; ++i)
         {
-            for (int i = 0; i < m; ++i)
-            {
-                const float pl = padBuf[0][padIdx]; padBuf[0][padIdx] = ul[i]; ul[i] = pl;
-                const float pr = padBuf[1][padIdx]; padBuf[1][padIdx] = ur[i]; ur[i] = pr;
-                if (++padIdx >= pad4x) padIdx = 0;
-            }
+            std::swap (pad[0], ul[i]);
+            std::swap (pad[1], ur[i]);
         }
 
         os.processDown (l, r, n);
@@ -625,22 +646,18 @@ public:
     }
 
 private:
-    void resetPads() noexcept
-    {
-        for (int c = 0; c < 2; ++c) for (int k = 0; k < 4; ++k) padBuf[c][k] = 0.0f;
-        padIdx = 0;
-    }
+    void resetPads() noexcept { pad[0] = pad[1] = 0.0f; }
 
     float baseSr = 48000.0f, osr = 192000.0f;
-    LinearPhase4xOs os;
+    LinearPhaseOs os;
     TubeDrive tube;
     BiasModulator bias;
     Tilt tilt[2];
     Svf outDc[2];
     BypassFade biasFade;
     juce::AudioBuffer<float> dry;
-    float padBuf[2][4] {};
-    int pad4x = 0, padIdx = 0;
+    float pad[2] {};
+    int factor = 4;
     bool osActive = true;
 };
 
@@ -655,7 +672,9 @@ public:
     void prepare (float sampleRate)
     {
         sr = sampleRate;
-        acc = 0.0f; held[0] = held[1] = 0.0f;
+        phase = 0.0;
+        rateR.reset(); postR.reset();
+        held[0] = held[1] = last[0] = last[1] = 0.0f;
         for (int c = 0; c < 2; ++c)
         {
             preA[c].reset(); preB[c].reset(); post[c].reset();
@@ -668,7 +687,7 @@ public:
     {
         if (ctrlSpan <= 0) ctrlSpan = n;
         if (! p.on) return;
-        const float rate = std::min (p.rate, sr);
+        const float rate = std::clamp (p.rate, 1.0f, sr);
         if (isCtrlTick)
         {
             for (int c = 0; c < 2; ++c)
@@ -678,25 +697,43 @@ public:
                 post[c].setup (lerp (20000.0f, rate * 0.5f, p.post), 0.7f, sr);
             }
             mixR.to (p.mix, ctrlSpan); preR.to (p.pre, ctrlSpan);
+            rateR.to (rate, ctrlSpan); postR.to (p.post, ctrlSpan);
         }
         const float levels = fastExp2 (p.bits - 1.0f);
-        const float inc = rate / sr;
+
 
         for (int i = 0; i < n; ++i)
         {
             const float mix = mixR.next(), preAmt = preR.next();
             float* io[2] { l + i, r + i };
-            acc += inc;
-            const bool take = acc >= 1.0f;
-            if (take) acc -= 1.0f;
+            // Fractional capture and edge softening adapted from Chris Johnson's
+            // Airwindows DeRez (Copyright (c) 2016 airwindows, MIT, see Notices).
+            // Count in Hz so integer divisors fire on the exact host sample.
+            const double step = std::clamp ((double) rateR.next(), 1.0, (double) sr);
+            phase += step;
+            const bool take = phase >= sr;
+            if (take) phase -= sr;
+            const float postAmt = clamp01 (postR.next());
+            // A rate sweep can reach 1:1 with a fractional clock remainder.
+            // Ease out interpolation there so a full-rate capture is exact.
+            const float fraction = take ? (float) (phase / step * std::min (1.0, 8.0 * (1.0 - step / sr))) : 0.0f;
+            const float soften = 1.0f - postAmt * 0.5f * (1.0f - (float) (step / sr));
 
             for (int c = 0; c < 2; ++c)
             {
                 const float x = *io[c];
                 const float pre = lerp (x, preB[c].lowpass (preA[c].lowpass (x)), preAmt);
-                if (take) held[c] = std::round (pre * levels) / levels;
                 float y = held[c];
-                if (p.post > 0.0f) y = post[c].lowpass (y);
+                if (take)
+                {
+                    // With both filters down the raw staircase remains available.
+                    const float captured = lerp (pre, last[c], fraction * preAmt);
+                    held[c] = std::round (captured * levels) / levels;
+                    y = soften == 1.0f ? held[c] : lerp (y, held[c], soften);
+                }
+                last[c] = pre;
+                const float filtered = post[c].lowpass (y);
+                y = postAmt >= 0.03125f ? filtered : lerp (y, filtered, postAmt * 32.0f);
                 y = dcHp[c].highpass (y);
                 *io[c] = x + mix * (y - x);
             }
@@ -704,14 +741,16 @@ public:
     }
 
 private:
-    float sr = 48000.0f, acc = 0.0f, held[2] {};
+    double phase = 0.0;
+    float sr = 48000.0f, held[2] {}, last[2] {};
+    Ramp rateR, postR;
     Svf preA[2], preB[2], post[2], dcHp[2];
     Ramp mixR, preR;
 };
 
 //==============================================================================
 /** (7) VHS wow & flutter: periodic wow, random capstan drift, high-rate flutter, oxide-loss HF roll-off
-    and random dropouts. A modulated Hermite delay line, same modulation on both channels (one tape). */
+    and random dropouts. A modulated windowed-sinc delay line, same modulation on both channels (one tape). */
 class VhsTransport
 {
 public:
@@ -728,7 +767,12 @@ public:
         wowPhase = flutPhase = dropDepth = 0.0f;
         dropLeft = 0;
         lp[0].reset(); lp[1].reset();
-        wowR.reset(); driftR.reset(); flutR.reset();
+        wowR.reset(); driftR.reset(); flutR.reset(); ageR.reset();
+        record.prepare (kSlice);
+        for (auto& h : head) h.prepare (sr * 4.0);
+        active = true;
+        recordGain = 1.0f;
+        recordStep = 1.0f / (0.003f * sr);
         rng.seed (5150u);
     }
 
@@ -744,18 +788,47 @@ public:
     {
         if (ctrlSpan <= 0) ctrlSpan = n;
         if (! p.on)
-        {   // keep the tape loop fed, so switching on (under the bypass crossfade) never replays stale audio
+        {
+            active = false;
+            // Keep the tape loop fed underneath the bypass crossfade.
             for (int i = 0; i < n; ++i) { dl[0].push (l[i]); dl[1].push (r[i]); }
             return;
+        }
+        if (! active)
+        {
+            record.reset();
+            for (auto& h : head) h.reset();
+            recordGain = 0.0f;
+            active = true;
         }
         const float base = 0.012f * sr;
         if (isCtrlTick)
         {
             wowR.to (p.wow * 0.0035f * sr, ctrlSpan); driftR.to (p.drift * 0.005f * sr, ctrlSpan); flutR.to (p.flutter * 0.00028f * sr, ctrlSpan);
+            ageR.to (clamp01 (p.age), ctrlSpan);
             const float ageHz = 20000.0f * std::pow (0.2f, p.age);
             lp[0].setup (ageHz, 0.6f, sr); lp[1].setup (ageHz, 0.6f, sr);
         }
         const float dropRate = p.age * p.age * 0.8f / sr;
+        // Saturate at record time. Spend 54 samples of the existing 12 ms
+        // transport delay on the FIR pair, keeping the read head in place.
+        while (n > 0)
+        {
+            const int count = std::min (n, kSlice);
+            record.processUp (l, r, count);
+            head[0].render (record.upL(), 4 * count);
+            head[1].render (record.upR(), 4 * count);
+            float residualL[kSlice], residualR[kSlice];
+            record.processDown (residualL, residualR, count);
+            transport (l, r, count, p, base, dropRate, residualL, residualR);
+            l += count; r += count; n -= count;
+        }
+    }
+
+private:
+    void transport (float* l, float* r, int n, const Params& p, float base, float dropRate,
+                    const float* residualL, const float* residualR) noexcept
+    {
 
         for (int i = 0; i < n; ++i)
         {
@@ -765,7 +838,7 @@ public:
             const float wow  = wowR.next() * (0.65f * std::sin (kTwoPi * wowPhase) + 0.35f * wowDrift.next());
             const float drft = driftR.next() * slow.next();
             const float flut = flutR.next() * (0.7f * std::sin (kTwoPi * flutPhase) + 0.3f * fast.next());
-            const float d = std::max (2.0f, base + wow + drft + flut);
+            const float d = std::max (25.0f, base + wow + drft + flut);
 
             if (dropLeft > 0) { --dropLeft; dropS.set (0.25f + 0.4f * dropDepth); }
             else
@@ -775,16 +848,70 @@ public:
             }
             const float g = dropS.next();
 
+            const float wear = ageR.next();
             dl[0].push (l[i]); dl[1].push (r[i]);
-            l[i] = lp[0].lowpass (dl[0].readHermite (d)) * g;
-            r[i] = lp[1].lowpass (dl[1].readHermite (d)) * g;
+            // The dry tape is already buffered. Add the aligned nonlinear
+            // residual in place, before even the nearest sinc tap reaches it.
+            // Leave room for the read kernel even at very low host rates.
+            const float margin = d - (float) (kRecordDelay + SincReader::taps / 2 + 1);
+            recordGain = std::min (1.0f, recordGain + recordStep);
+            const float amount = wear * recordGain * clamp01 (margin / 8.0f);
+            const auto write = (size_t) ((dl[0].w - 1 - kRecordDelay) & dl[0].mask);
+            dl[0].buf[write] += amount * residualL[i];
+            dl[1].buf[write] += amount * residualR[i];
+            float yl, yr;
+            SincReader::stereo (*tapeKernel, dl[0], dl[1], (double) dl[0].w - d, yl, yr);
+            l[i] = lp[0].lowpass (yl) * g;
+            r[i] = lp[1].lowpass (yr) * g;
         }
     }
 
-private:
+    static constexpr int kSlice = 64;
+    static constexpr int kRecordDelay = (int) (LinearPhaseOs::kBaseLatency + 0.5f);
+    LinearPhaseOs record;
+    bool active = false;
+    float recordGain = 1.0f, recordStep = 0.0f;
+
+    // Mid roller and polarity-dependent high-band thinning adapted from
+    // ToTape8 by Chris Johnson (Copyright (c) airwindows, MIT, see Notices).
+    // Keep the VESSEL low-band transfer and return only the nonlinear change.
+    struct TapeHead
+    {
+        double pole = 0.0, low = 0.0;
+        float pad[2] {};
+
+        void prepare (double rate) noexcept
+        {
+            pole = 1.0 - std::exp (-kTwoPiD * 4700.0 / rate);
+            reset();
+        }
+
+        void reset() noexcept { low = 0.0; pad[0] = pad[1] = 0.0f; }
+
+        void render (float* samples, int n) noexcept
+        {
+            for (int i = 0; i < n; ++i)
+            {
+                const double x = samples[i];
+                low = flushDenormal (low + pole * (x - low));
+                const double high = x - low;
+                // Round both the polarity switch and the full-scale corner
+                // of the cosine curve to limit high-order foldback.
+                const double mag = std::abs (high);
+                const double a = (mag <= 0.75 ? mag : 0.75 + 0.25 * fastTanhLadder (4.0 * (mag - 0.75))) * (0.5 * kPiD);
+                const double loss = (1.0 - std::cos (a)) * fastTanhLadder (1.6 * high);
+                const double body = fastTanhLadder (2.4 * low) / 2.4 - low;
+                // Two 4x ticks complete the FIR's fractional sample of delay.
+                samples[i] = std::exchange (pad[i & 1], (float) (0.78 * body - 0.42 * loss));
+            }
+        }
+    };
+    TapeHead head[2];
+    Ramp ageR;
     float sr = 48000.0f, wowPhase = 0, flutPhase = 0, dropDepth = 0;
     int dropLeft = 0;
     DelayLine dl[2];
+    const SincReader::PhaseBank* tapeKernel = &SincReader::shared().forPitch (0.0f);
     Drift slow, fast, wowDrift;
     Svf lp[2];
     Smooth dropS;

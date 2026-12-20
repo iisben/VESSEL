@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VESSEL · 250 factory sounds</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--l:#c6a1ef;--i:#a9a9be;--b:#292736}
+body{margin:0;background:#0c0c11;color:#f4f1fd;font:15px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+main{max-width:1080px;margin:auto;padding:0 24px 40px}
+header{position:sticky;top:0;background:#0c0c11f8;z-index:1;padding:24px 0 12px;border-bottom:1px solid var(--b)}
+h1{font:italic 39px/1 Georgia,serif;margin:0}
+h1:before{content:"▾";color:var(--l);font:27px Georgia;margin-right:10px}
+h2{font:italic 30px/1.15 Georgia,serif;margin:5px 0 7px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+small,.cat{color:var(--l);font:600 10px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+#now{margin:17px 0;min-height:146px;border:1px solid #363040;background:linear-gradient(107deg,#211a2c,#111119);padding:15px 20px;display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:24px}
+audio{width:100%}
+#note,footer{color:#c5c2d1;font-size:14px}
+input,select,button{font:inherit;background:#17171f;border:1px solid var(--b);color:inherit;border-radius:4px;padding:8px 12px}
+input{flex:1;min-width:170px}
+button,select{cursor:pointer}
+button:hover,button:focus-visible,select:focus,input:focus-visible{border-color:var(--l);outline:none}
+button.on{background:#352842;border-color:var(--l)}
+#results{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--b);margin-top:14px}
+#results button{border-radius:0;text-align:left;position:relative;padding:14px 25px 14px 16px;background:#111117;border-color:transparent}
+#results button:hover{background:#1a1723}
+#results button.on,#results button:focus-visible{background:#251e31;border-color:#866aa4}
+#results button:after{content:"▷";color:var(--l);position:absolute;top:calc(50% - 10px);right:15px}
+#results b{font:italic 22px/1.2 Georgia,serif;display:block}
+#results small{font-size:9px;color:var(--i)}
+#count{color:var(--i);font-size:13px;font-variant-numeric:tabular-nums}
+footer{padding-top:20px}
+@media(max-width:735px){#results{grid-template-columns:repeat(2,1fr)}#now{grid-template-columns:1fr;gap:9px;margin:10px 0;padding:12px}header{padding-top:14px}.row{gap:6px}#note{font-size:12px}main{padding:0 10px 25px}h2{font-size:23px}#results b{font-size:18px}input{width:100%;flex-basis:100%}button,select{font-size:13px}}
+</style></head><body><main>
+<header>
+<div class="row"><h1>Vessel</h1><small>2.1.4 &nbsp; / &nbsp; Factory sounds</small></div>
+<div id="now"><div><small id="role"></small><h2 id="title"></h2><div id="note"></div></div>
+<div><audio controls preload="metadata" id="player"></audio><div class="row"><button id="prev">← Previous</button><button id="next">Next →</button></div></div></div>
+<div class="row"><select id="style" aria-label="Style"><option value="">All styles</option><option value="Cine">Cinematic</option><option value="Witch">Witch house</option><option>IDM</option><option value="Cue">Arrangements</option></select>
+<select id="instrument" aria-label="Instrument"><option value="">All instruments</option></select>
+<input type="search" id="search" placeholder="Search sounds and playing notes" aria-label="Search sounds"><span id="count" aria-live="polite"></span></div>
+</header>
+<div id="results"></div><footer>48 kHz stereo • Use the arrows to switch sounds and the space bar to play or pause. Keep this page with the WAV files and presets folder.</footer>
+</main><script>
+const data=__DATA__;
+const el=id=>document.getElementById(id), player=el('player'),style=el('style'),inst=el('instrument'),search=el('search'),list=el('results');
+let shown=data,selected=data[0];
+for(const name of [...new Set(data.filter(p=>p.role).map(p=>p.role))].sort()) inst.add(new Option(name,name));
+function select(p,play=true){
+ if(!p)return;
+ selected=p;
+ el('role').textContent=p.label;el('title').textContent=p.title;el('note').textContent=p.note;
+ player.src=p.file;
+ for(const b of list.children)b.classList.toggle('on',b.value===p.title);
+ if(play)player.play().catch(()=>el('note').textContent='Open this page in a browser with the audio files in the same folder.');
+}
+function step(n){
+ const i=shown.indexOf(selected);
+ if(!shown.length)return;
+ select(shown[i<0?0:(i+shown.length+n)%shown.length]);
+ const node=list.querySelector('.on'),r=node.getBoundingClientRect();
+ if(r.top<document.querySelector('header').offsetHeight||r.bottom>innerHeight) node.scrollIntoView({block:'center'});
+}
+function filter(){
+ const words=search.value.toLowerCase().trim().split(/\s+/);
+ shown=data.filter(p=>(!style.value||style.value===p.style)&&(!inst.value||inst.value===p.role)&&words.every(w=>p.text.includes(w)));
+ el('count').textContent=shown.length+' results';
+ list.replaceChildren();
+ for(const p of shown){
+  const b=document.createElement('button'),title=document.createElement('b'),role=document.createElement('small');
+  title.textContent=p.title;role.textContent=p.label;b.value=p.title;b.title=p.note;b.append(title,role);b.onclick=()=>select(p);
+  b.classList.toggle('on',p===selected);list.append(b);
+ }
+}
+el('prev').onclick=()=>step(-1); el('next').onclick=()=>step(1);
+style.onchange=()=>{inst.value='';inst.disabled=style.value==='Cue';filter()};inst.onchange=search.oninput=filter;
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('input,select,audio')||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}
+ if(e.key===' '&&!e.target.matches('button')){e.preventDefault();player.paused?player.play():player.pause()}
+});
+filter();select(data[0],false);
+</script></body></html>

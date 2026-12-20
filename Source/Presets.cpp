@@ -69,7 +69,10 @@ int destIndexOf (int pid)
 const juce::StringArray& PresetBank::categoryOrder()
 {
     static const juce::StringArray order { "Init",
-                                           "Cine Pad", "Cine Keys", "Cine Pluck", "Cine Bass", "Cine Lead", "Cine Drone", "Cine Impact",
+                                           "Cine Pad", "Cine Keys", "Cine Strings", "Cine Drone", "Cine Impact",
+                                           "Witch Bass", "Witch Lead", "Witch Pad", "Witch Vox", "Witch Pluck",
+                                           "IDM Bass", "IDM Keys", "IDM Pluck", "IDM Pulse", "IDM Impact",
+                                           "Cine Pluck", "Cine Bass", "Cine Lead",
                                            "Dark Bass", "Dark Lead", "Dark Pad", "Dark Keys", "Dark Pluck", "Dark Vox", "Dark Drone",
                                            // the first bank's categories, which people's own presets may be filed under
                                            "Sub", "Bass", "Pad", "Drone", "Lead", "Keys", "Pluck", "Texture", "FX", "Cinematic", "Club" };

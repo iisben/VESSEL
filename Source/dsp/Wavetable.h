@@ -101,7 +101,23 @@ public:
         bool hasMorph = false;
         bool hasLower = false;
 
-        inline float eval (double phase) const noexcept
+        // The two warp knees always fall on knots. The slope uses guard
+        // samples, with the same morph and mip blend as a full table read.
+        inline float slope (int i) const noexcept
+        {
+            auto knot = [&] (int j)
+            {
+                float hi = hiA[j];
+                if (hasMorph) hi += mf * (hiB[j] - hi);
+                if (!hasLower) return hi;
+                float lo = loA[j];
+                if (hasMorph) lo += mf * (loB[j] - lo);
+                return hi + wLower * (lo - hi);
+            };
+            return (knot (i+1) - knot (i-1)) * (0.5f * (float) kSize);
+        }
+
+        [[gnu::always_inline]] inline float eval (double phase) const noexcept
         {
             const double p = (phase >= 0.0 && phase < 1.0) ? phase : wrapPhase01 (phase);
             const double x = p * (double) kSize;
@@ -112,6 +128,26 @@ public:
             const float w1 =  1.0f - 2.5f * f2 + 1.5f * f3;
             const float w2 =  0.5f * f + 2.0f * f2 - 1.5f * f3;
             const float w3 = -0.5f * f2 + 0.5f * f3;
+#if defined(__clang__) && defined(__aarch64__)
+            // Each frame has a left guard and two right guards, so a four-tap
+            // interpolator always fits in one unaligned NEON load.
+            using Taps = float __attribute__((ext_vector_type(4)));
+            auto taps = [i] (const float* t)
+            {
+                Taps v;
+                std::memcpy (&v, t + i - 1, sizeof (v));
+                return v;
+            };
+            Taps hi = taps (hiA);
+            if (hasMorph) hi += mf * (taps (hiB) - hi);
+            if (hasLower)
+            {
+                Taps lo = taps (loA);
+                if (hasMorph) lo += mf * (taps (loB) - lo);
+                hi += wLower * (lo - hi);
+            }
+            return w0 * hi[0] + w1 * hi[1] + w2 * hi[2] + w3 * hi[3];
+#else
             auto h4 = [i, w0, w1, w2, w3] (const float* __restrict t) noexcept
             {
                 return w0 * t[i - 1] + w1 * t[i] + w2 * t[i + 1] + w3 * t[i + 2];
@@ -122,6 +158,7 @@ public:
             float yLo = h4 (loA);
             if (hasMorph) yLo += mf * (h4 (loB) - yLo);
             return yHi + wLower * (yLo - yHi);
+#endif
         }
     };
 
@@ -235,44 +272,130 @@ struct WavetableOsc
     }
 
     /** Fast path with pre-resolved WavetableBank::ResolvedSlice (avoids per-sample pointer & clamp math). */
-    float processResolved (double dt, const WavetableBank::ResolvedSlice& sl, float pw, double tzfm = 0.0) noexcept
+    [[gnu::always_inline]] float processResolved (double dt, const WavetableBank::ResolvedSlice& sl, float pw, double tzfm = 0.0) noexcept
     {
         pw = std::clamp (pw, 0.03f, 0.97f);
-        if (tzfm != 0.0)
-        {
-            phase += tzfm;
-            if (phase >= 1.0) { phase -= 1.0; if (phase >= 1.0) phase = wrapPhase01 (phase); }
-            else if (phase < 0.0) { phase += 1.0; if (phase < 0.0) phase = wrapPhase01 (phase); }
-        }
+        phase += tzfm;
+        phase -= std::floor (phase);
         const float phF = (float) phase;
         const float a1 = 0.5f / pw, a2 = 0.5f / (1.0f - pw);
         const double p = phF < pw ? phase * (double) a1 : 0.5 + (phase - (double) pw) * (double) a2;
         float y = sl.eval (p);
 
-        const float dtAbs = (float) std::clamp (std::abs (dt + tzfm), 1.0e-7, 0.48);
+        y = correctCorners (sl, y, phF, pw, a1, a2, dt + tzfm);
+
+        phase += dt;
+        if (phase >= 1.0) phase -= 1.0;
+
+        return y;
+    }
+
+    static inline float correctCorners (const WavetableBank::ResolvedSlice& sl, float y, float phF, float pw,
+                                        float a1, float a2, double delta) noexcept
+    {
+        const float dtAbs = (float) std::clamp (std::abs (delta), 1.0e-7, 0.48);
         if (std::abs (a1 - a2) > 1.0e-3f)
         {
-            auto slope = [&] (double at)
-            {
-                constexpr double h = 1.0 / (double) WavetableBank::kSize;
-                return (sl.eval (at + h) - sl.eval (at - h)) * (0.5f * (float) WavetableBank::kSize);
-            };
             const float win = 2.0f * dtAbs;
             const float invDt = 1.0f / dtAbs;
             const float dk = phF - pw;
             if (std::abs (dk) < win)
-                y += slope (0.5) * dtAbs * (a2 - a1) * polyBlamp4 (dk * invDt);
+                y += sl.slope (WavetableBank::kSize / 2) * dtAbs * (a2 - a1) * polyBlamp4 (dk * invDt);
             if (phF < win)
-                y += slope (0.0) * dtAbs * (a1 - a2) * polyBlamp4 (phF * invDt);
+                y += sl.slope (0) * dtAbs * (a1 - a2) * polyBlamp4 (phF * invDt);
             else if (phF > 1.0f - win)
-                y += slope (0.0) * dtAbs * (a1 - a2) * polyBlamp4 ((phF - 1.0f) * invDt);
+                y += sl.slope (0) * dtAbs * (a1 - a2) * polyBlamp4 ((phF - 1.0f) * invDt);
         }
 
-        phase += dt;
-        if (phase >= 1.0) phase -= 1.0;
-        if (phase < 0.0 || phase >= 1.0) phase = wrapPhase01 (phase);
         return y;
     }
+
+#if defined(__aarch64__) && defined(__clang__)
+    // Four samples share the same two frames and mip pair. Each load takes
+    // the four guarded samples around a different phase position. Blend in
+    // register, then transpose once for the four cubic interpolations.
+    using Four = float __attribute__((ext_vector_type(4)));
+    using Two = double __attribute__((ext_vector_type(2)));
+    static inline Four readFour (const WavetableBank::ResolvedSlice& sl, Two p, Two q) noexcept
+    {
+        p = (p - __builtin_elementwise_floor (p)) * WavetableBank::kSize;
+        q = (q - __builtin_elementwise_floor (q)) * WavetableBank::kSize;
+        const int i0 = (int) p[0], i1 = (int) p[1], i2 = (int) q[0], i3 = (int) q[1];
+        auto blend = [&] (int i)
+        {
+            auto load = [i] (const float* data)
+            {
+                Four v;
+                std::memcpy (&v, data + i - 1, sizeof (v));
+                return v;
+            };
+            Four hi = load (sl.hiA);
+            if (sl.hasMorph) hi += sl.mf * (load (sl.hiB) - hi);
+            if (sl.hasLower)
+            {
+                Four lo = load (sl.loA);
+                if (sl.hasMorph) lo += sl.mf * (load (sl.loB) - lo);
+                hi += sl.wLower * (lo - hi);
+            }
+            return hi;
+        };
+        const Four a = blend (i0), b = blend (i1), c = blend (i2), d = blend (i3);
+        const Four ab0 = __builtin_shufflevector (a,b,0,4,1,5);
+        const Four ab1 = __builtin_shufflevector (a,b,2,6,3,7);
+        const Four cd0 = __builtin_shufflevector (c,d,0,4,1,5);
+        const Four cd1 = __builtin_shufflevector (c,d,2,6,3,7);
+        const Four y0 = __builtin_shufflevector (ab0,cd0,0,1,4,5);
+        const Four y1 = __builtin_shufflevector (ab0,cd0,2,3,6,7);
+        const Four y2 = __builtin_shufflevector (ab1,cd1,0,1,4,5);
+        const Four y3 = __builtin_shufflevector (ab1,cd1,2,3,6,7);
+        p -= __builtin_elementwise_floor (p);
+        q -= __builtin_elementwise_floor (q);
+        const Four f { (float) p[0], (float) p[1], (float) q[0], (float) q[1] };
+        const Four f2 = f * f, f3 = f2 * f;
+        return (-0.5f * f + f2 - 0.5f * f3) * y0 + (1.0f - 2.5f * f2 + 1.5f * f3) * y1
+             + (0.5f * f + 2.0f * f2 - 1.5f * f3) * y2 + (-0.5f * f2 + 0.5f * f3) * y3;
+    }
+
+    void renderRun (double dt, const WavetableBank::ResolvedSlice& sl, const float* __restrict widths,
+                    const double* __restrict fm, float* __restrict out, int n) noexcept
+    {
+        int i = 0;
+        double p = phase;
+        for (; i + 4 <= n; i += 4)
+        {
+            Four pw;
+            std::memcpy (&pw, widths + i, sizeof (pw));
+            pw = __builtin_elementwise_min (__builtin_elementwise_max (pw, Four (0.03f)), Four (0.97f));
+            const Four a1 = 0.5f / pw, a2 = 0.5f / (1.0f - pw);
+            const double p0 = p + fm[i];
+            const double p1 = p0 + (fm[i+1] + dt);
+            const double p2 = p1 + (fm[i+2] + dt);
+            const double p3 = p2 + (fm[i+3] + dt);
+            p = p3 + dt;
+            Two u { p0, p1 }, v { p2, p3 };
+            u -= __builtin_elementwise_floor (u);
+            v -= __builtin_elementwise_floor (v);
+            const Four ph { (float) u[0], (float) u[1], (float) v[0], (float) v[1] };
+            const auto left = ph < pw;
+            const Four slope = left ? a1 : a2;
+            const Four offset = left ? Four (0.0f) : pw;
+            const Four add = left ? Four (0.0f) : Four (0.5f);
+            auto warp = [&] (Two t, int j)
+            {
+                return (t - Two { offset[j], offset[j+1] }) * Two { slope[j], slope[j+1] } + Two { add[j], add[j+1] };
+            };
+            Four y = readFour (sl, warp (u, 0), warp (v, 2));
+            const Four width { (float) (dt + fm[i]), (float) (dt + fm[i+1]), (float) (dt + fm[i+2]), (float) (dt + fm[i+3]) };
+            const Four dist = __builtin_elementwise_min (__builtin_elementwise_abs (ph - pw), __builtin_elementwise_min (ph, 1.0f - ph));
+            if (__builtin_reduce_or (dist < 2.0f * __builtin_elementwise_max (Four (1.e-7f), __builtin_elementwise_abs (width))))
+                for (int j = 0; j < 4; ++j)
+                    y[j] = correctCorners (sl, y[j], ph[j], pw[j], a1[j], a2[j], dt + fm[i+j]);
+            std::memcpy (out + i, &y, sizeof (y));
+        }
+        phase = p - std::floor (p);
+        for (; i < n; ++i) out[i] = processResolved (dt, sl, widths[i], fm[i]);
+    }
+#endif
 
     /** dt = carrier cycles per oversampled sample;
         tzfm = signed through-zero instantaneous phase delta in cycles/sample (may drive dt + tzfm < 0);

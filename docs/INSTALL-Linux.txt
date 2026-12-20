@@ -27,4 +27,4 @@ Requirements
 ------------
 - OpenGL 3.2 or later (Mesa, NVIDIA or AMD drivers)
 - ALSA, JACK or PipeWire, plus FreeType, Fontconfig and X11
-- The 100 factory presets are built in.
+- The 250 factory presets are built in.

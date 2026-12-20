@@ -129,6 +129,95 @@ juce::TextButton& ModuleColumn::button (const juce::String& text)
     return *b;
 }
 
+namespace
+{
+class PerformancePad final : public juce::Component, public HoverInfoSource
+{
+public:
+    explicit PerformancePad (VesselProcessor& p) : proc (p)
+    {
+        setMouseCursor (juce::MouseCursor::CrosshairCursor);
+        setName ("XY performance pad");
+    }
+
+    HoverInfo hoverInfoAt (juce::Point<int>) const override
+    {
+        return { "XY pad", "Drag right for X and up for Y. Double-click for the saved sound's neutral centre. Set the destinations and depths below.", {} };
+    }
+
+    void paint (juce::Graphics& g) override
+    {
+        auto r = area();
+        frame (g, r);
+        const auto labels = proc.xyLabelX() + "  /  " + proc.xyLabelY();
+        drawCaps (g, labels, getLocalBounds().toFloat().removeFromBottom (18), 9.0f, pewter, juce::Justification::centred, 0.09f);
+        g.setColour (seamHi);
+        for (int i = 1; i < 4; ++i)
+        {
+            const float t = 0.25f * (float) i;
+            g.drawVerticalLine (juce::roundToInt (r.getX() + t * r.getWidth()), r.getY(), r.getBottom());
+            g.drawHorizontalLine (juce::roundToInt (r.getY() + t * r.getHeight()), r.getX(), r.getRight());
+        }
+        const float x = r.getX() + plain (proc, v2_xy_x) * r.getWidth();
+        const float y = r.getBottom() - plain (proc, v2_xy_y) * r.getHeight();
+        g.setColour (violet.withAlpha (0.66f));
+        g.drawLine (r.getX(), y, r.getRight(), y);
+        g.drawLine (x, r.getY(), x, r.getBottom());
+        g.setColour (violet);
+        g.drawEllipse (x - 6, y - 6, 12, 12, 1.4f);
+        g.setColour (frost);
+        g.fillEllipse (x - 2, y - 2, 4, 4);
+    }
+
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        if (! area().expanded (4).contains (e.position)) return;
+        for (int id : { v2_xy_x, v2_xy_y }) proc.param (id)->beginChangeGesture();
+        dragging = true;
+        if (e.getNumberOfClicks() > 1) proc.setXyPosition (0.5f, 0.5f);
+        else mouseDrag (e);
+    }
+    void mouseDrag (const juce::MouseEvent& e) override
+    {
+        if (! dragging) return;
+        const auto r = area();
+        proc.setXyPosition ((e.position.x - r.getX()) / r.getWidth(), (r.getBottom() - e.position.y) / r.getHeight());
+        repaint();
+    }
+    void mouseUp (const juce::MouseEvent&) override { finish(); }
+    ~PerformancePad() override { finish(); }
+
+private:
+    void finish()
+    {
+        if (dragging)
+            for (int id : { v2_xy_x, v2_xy_y }) proc.param (id)->endChangeGesture();
+        dragging = false;
+    }
+    juce::Rectangle<float> area() const { return getLocalBounds().toFloat().reduced (10, 7).withTrimmedBottom (17); }
+    VesselProcessor& proc;
+    bool dragging = false;
+};
+}
+
+void ModuleColumn::addPad()
+{
+    auto* pad = owned.add (new PerformancePad (proc));
+    addAndMakeVisible (pad);
+    padControl = pad;
+    row ({ pad }, 166);
+}
+
+void ModuleColumn::addRoute (int dest, int amount, const juce::String& label)
+{
+    row ({ &selector (dest, label) }, Selector::kHeight);
+    auto* depth = new ParamSlider (proc, amount, ParamSlider::Kind::Bar, label, "Depth");
+    owned.add (depth);
+    addAndMakeVisible (depth);
+    reg.sliders.push_back (depth);
+    row ({ depth }, ParamSlider::kBarHeight);
+}
+
 void ModuleColumn::row (std::initializer_list<juce::Component*> items, int height, std::initializer_list<float> weights)
 {
     jassert (weights.size() == 0 || weights.size() == items.size());
@@ -198,6 +287,7 @@ void ModuleColumn::refresh()
         for (auto* c : owned) c->setAlpha (on ? 1.0f : 0.38f);
         repaint();
     }
+    if (padControl != nullptr) padControl->repaint();
     if (instrument) repaint (instrumentArea.toNearestInt().expanded (2));
 }
 
@@ -249,7 +339,7 @@ std::unique_ptr<StagePage> buildStage (int index, VesselProcessor& p, Registry& 
             sub.row ({ &sub.selector (sub1_oct, "Sub 1 Oct"), &sub.selector (sub2_oct, "Sub 2 Oct") }, S);
             sub.row ({ &sub.halo (sub1_level, "Sub 1"), &sub.halo (sub2_level, "Sub 2") }, H);
             sub.row ({ &sub.halo (sub1_shape, "Shape 1"), &sub.halo (sub2_shape, "Shape 2") }, H);
-            sub.row ({ &sub.halo (sub_weight, "Weight"), &sub.halo (sub_send, "To Ruin") }, H);
+            sub.row ({ &sub.halo (sub_weight, "Weight"), &sub.halo (sub_tone, "Tone"), &sub.halo (sub_send, "To Ruin") }, H);
             sub.instrument = [&p] (juce::Graphics& g, juce::Rectangle<float> r)
             {   // phase lock: both subs drawn from one master phase — every zero crossing lines up
                 drawCaps (g, "phase lock", r.withHeight (12.0f), 9.0f, pewter, juce::Justification::centredLeft);
@@ -733,6 +823,58 @@ std::unique_ptr<StagePage> buildStage (int index, VesselProcessor& p, Registry& 
             };
             break;
         }
+        case 5:    // Detail uses existing host parameters. The five signal stages stay in place.
+        {
+            auto& xy = col ("XY Pad", "", -1, 1.15f);
+            xy.addPad();
+            xy.addRoute (v2_xy_x_dest1, v2_xy_x_amt1, "X 1");
+            xy.addRoute (v2_xy_x_dest2, v2_xy_x_amt2, "X 2");
+            xy.addRoute (v2_xy_y_dest1, v2_xy_y_amt1, "Y 1");
+            xy.addRoute (v2_xy_y_dest2, v2_xy_y_amt2, "Y 2");
+
+            auto& midi = col ("MIDI", "", -1, 1.11f);
+            midi.row ({ &midi.selector (v2_vel_curve, "Velocity curve") }, S);
+            midi.row ({ &midi.rune (v2_mpe_on, "MPE") }, R);
+            midi.row ({ &midi.halo (v2_pb_range, "Bend"), &midi.halo (v2_mpe_bend, "MPE Bend") }, H);
+            midi.addRoute (v2_slide_dest1, v2_slide_amt1, "Slide 1");
+            midi.addRoute (v2_slide_dest2, v2_slide_amt2, "Slide 2");
+            midi.addRoute (v2_breath_dest1, v2_breath_amt1, "Breath 1");
+            midi.addRoute (v2_breath_dest2, v2_breath_amt2, "Breath 2");
+
+            auto& colour = col ("Texture", "", -1, 1.0f);
+            colour.row ({ &colour.selector (v2_tex_mode, "Layer") }, S);
+            colour.row ({ &colour.halo (v2_tex_mix, "Mix"), &colour.halo (v2_tex_drive, "Drive") }, H);
+            colour.row ({ &colour.halo (v2_tex_tone, "Tone"), &colour.halo (v2_organic_floor, "Floor") }, H);
+            colour.row ({ &colour.rune (v2_organic_mono, "Bass Anchor") }, R);
+            colour.row ({ &colour.halo (v2_organic_amt, "Drift") }, H);
+            colour.row ({ &colour.halo (v2_rail_sag, "Sag"), &colour.halo (v2_rail_time, "Recovery") }, H);
+
+            auto& gate = col ("Shape", "", -1, 1.0f);
+            gate.row ({ &gate.selector (v2_lpg_mode, "Low-pass gate") }, S);
+            gate.row ({ &gate.halo (v2_lpg_decay, "Ring"), &gate.halo (v2_lpg_strike, "Strike") }, H);
+            gate.row ({ &gate.halo (v2_fb_filter, "Feedback"), &gate.halo (v2_fb_fm, "To FM") }, H);
+            gate.row ({ &gate.selector (v2_disp_stages, "Dispersion") }, S);
+            gate.row ({ &gate.halo (v2_disp_freq, "Freq"), &gate.halo (v2_disp_pinch, "Pinch") }, H);
+
+            gate.row ({ &gate.rune (v2_peak_guard, "Peak Guard") }, R);
+
+            auto& bbd = col ("Chorus", "", -1, 0.94f);
+            bbd.row ({ &bbd.selector (v2_bbd_mode, "BBD mode") }, S);
+            bbd.row ({ &bbd.halo (v2_bbd_rate, "Rate"), &bbd.halo (v2_bbd_depth, "Depth") }, H);
+            bbd.row ({ &bbd.halo (v2_bbd_tone, "Tone"), &bbd.halo (v2_bbd_mix, "Mix") }, H);
+            bbd.instrument = [&p] (juce::Graphics& g, juce::Rectangle<float> r)
+            {
+                const auto tip = p.currentPresetDescription();
+                if (tip.isEmpty()) return;
+                drawRule (g, r.getY(), r.getX(), r.getRight(), seamHi);
+                r.removeFromTop (10);
+                drawCaps (g, "Playing notes", r.removeFromTop (20), 9.0f, violet);
+                g.setFont (type::value (12.0f));
+                g.setColour (frost);
+                g.drawFittedText (tip, r.toNearestInt(), juce::Justification::topLeft, 10);
+            };
+            break;
+        }
     }
     return page;
 }
@@ -851,8 +993,8 @@ void Header::resized()
 void Header::mouseDown (const juce::MouseEvent& e)
 {
     if (presetArea().reduced (26, 0).contains (e.getPosition()) && onBrowse) onBrowse();
+    else if (detailArea().contains (e.getPosition()) && onDetail) onDetail();
     else if (keysArea().contains (e.getPosition()) && onKeys) onKeys();
-    else if (lightsArea().contains (e.getPosition()) && onTorch) onTorch();
     else if (settingsArea().contains (e.getPosition()) && onSettings) onSettings();
 }
 
@@ -860,7 +1002,7 @@ void Header::mouseMove (const juce::MouseEvent& e)
 {
     const auto pt = e.getPosition();
     const int hb = settingsArea().contains (pt) ? 3
-                 : lightsArea().contains (pt)   ? 2
+                 : detailArea().contains (pt)   ? 2
                  : keysArea().contains (pt)     ? 1
                  : presetArea().reduced (26, 0).contains (pt) ? 4 : 0;
     if (hb != hoverBtn) { hoverBtn = hb; repaint(); }
@@ -876,13 +1018,17 @@ void Header::mouseExit (const juce::MouseEvent&)
 HoverInfo Header::hoverInfoAt (juce::Point<int> pt) const
 {
     if (settingsArea().contains (pt))
-        return { "Settings", "Open VESSEL settings to toggle Hover Info Popups, Computer Keyboard Piano, Lights Out, or reset window size.", {} };
-    if (lightsArea().contains (pt))
-        return { "Lights Out", "Dims the interface into darkness and illuminates controls under your cursor like a torch.", {} };
+        return { "Settings", "Compare two sounds, copy the current sound to the other slot, undo edits, or adjust keyboard and display settings.", {} };
+    if (detailArea().contains (pt))
+        return { "Detail", "Show the XY pad, MIDI expression, texture, feedback, chorus and dispersion. Click again to return.", {} };
     if (keysArea().contains (pt))
         return { "Keyboard Piano", "Play notes directly on your computer keyboard (A-' white, W-P black). Press Z/X for octave and C/V for velocity.", {} };
     if (presetArea().reduced (26, 0).contains (pt))
-        return { "Preset Browser", "Click to browse the factory presets, 50 cinematic and 50 witch house and darkwave, by category and character tags.", {} };
+    {
+        const auto tip = proc.currentPresetDescription();
+        if (tip.isNotEmpty()) return { proc.currentPresetName(), tip, "Click to browse sounds" };
+        return { "Preset Browser", "Search 250 cinematic, witch house and IDM sounds by name, instrument or playing technique.", {} };
+    }
 
     static const char* kLampTitles[4] { "Sub Status", "Loop Status", "Motor Status", "Clip Indicator" };
     static const char* kLampBodies[4] {
@@ -923,7 +1069,7 @@ void Header::paint (juce::Graphics& g)
        #ifdef JucePlugin_VersionString
         const juce::String verText = "v" + juce::String (JucePlugin_VersionString);
        #else
-        const juce::String verText = "v2.0.5";
+        const juce::String verText = "v2.1.0";
        #endif
         const float byW = type::width (type::display (14.0f), "by iisben");
         const auto vf = type::value (10.5f);
@@ -990,23 +1136,6 @@ void Header::paint (juce::Graphics& g)
         g.strokePath (gear, juce::PathStrokeType (1.25f, juce::PathStrokeType::mitered, juce::PathStrokeType::rounded));
         g.drawEllipse (juce::Rectangle<float> (4.8f, 4.8f).withCentre (c), 1.25f);
     }
-    // lights out: left of settings, stays readable in the dark (the torch leaves it unlit)
-    {
-        const bool on = proc.torchOn.load();
-        const bool hot = hoverBtn == 2;
-        const juce::Colour amber (0xffffb45a);
-        const auto r = lightsArea().toFloat().reduced (0.5f);
-        g.setColour (on ? amber.withAlpha (0.16f) : hot ? frost.withAlpha (0.08f) : frost.withAlpha (0.04f));
-        g.fillRoundedRectangle (r, 5.0f);
-        g.setColour (on ? amber : hot ? frost.withAlpha (0.9f) : pewter.withAlpha (0.8f));
-        g.drawRoundedRectangle (r, 5.0f, 1.2f);
-        const juce::Point<float> bulb { r.getX() + 14.0f, r.getCentreY() };   // a torch lens
-        if (on) { g.setColour (amber.withAlpha (0.35f)); g.fillEllipse (juce::Rectangle<float> (14.0f, 14.0f).withCentre (bulb)); }
-        g.setColour (on ? amber : frost.withAlpha (0.85f));
-        g.drawEllipse (juce::Rectangle<float> (9.0f, 9.0f).withCentre (bulb), 1.3f);
-        if (on) g.fillEllipse (juce::Rectangle<float> (4.0f, 4.0f).withCentre (bulb));
-        drawCaps (g, "lights out", r.withTrimmedLeft (24.0f), 9.2f, on ? amber : frost, juce::Justification::centredLeft, 0.20f);
-    }
     // computer keyboard piano pill (auto-ON in Standalone; optional toggle in DAWs)
     {
         const bool hot = hoverBtn == 1;
@@ -1018,7 +1147,16 @@ void Header::paint (juce::Graphics& g)
         const juce::String lbl = qwertyOn ? ("KEYS C" + juce::String (qwertyOct)) : "KEYS";
         drawCaps (g, lbl, r, 9.2f, qwertyOn ? frost : hot ? frost : pewter, juce::Justification::centred, 0.14f);
     }
-    float x = (float) keysArea().getX() - 14.0f;
+    {
+        const bool hot = hoverBtn == 2;
+        const auto r = detailArea().toFloat().reduced (0.5f);
+        g.setColour (detailOpen ? violet.withAlpha (0.2f) : frost.withAlpha (hot ? 0.08f : 0.04f));
+        g.fillRoundedRectangle (r, 5.0f);
+        g.setColour (detailOpen ? violet : hot ? frost : pewter.withAlpha (0.75f));
+        g.drawRoundedRectangle (r, 5.0f, 1.15f);
+        drawCaps (g, detailOpen ? "BACK" : "DETAIL", r, 9.2f, detailOpen || hot ? frost : pewter, juce::Justification::centred, 0.14f);
+    }
+    float x = (float) detailArea().getX() - 14.0f;
     for (int i = 3; i >= 0; --i)
     {
         const auto& l = lamps[i];
@@ -1842,15 +1980,51 @@ PresetBrowser::PresetBrowser (VesselProcessor& p) : proc (p)
     const auto& bank = vessel::PresetBank::factory();
     for (auto& c : vessel::PresetBank::categoryOrder()) if (bank.categories().contains (c)) cats.add (c);
     for (auto& c : bank.categories()) cats.addIfNotAlreadyThere (c);
+
+    addAndMakeVisible (search);
+    search.setName ("Search factory presets");
+    search.setFont (type::value (13.0f));
+    search.setIndents (8, 4);
+    search.setTextToShowWhenEmpty ("Search name, sound or style", pewter);
+    search.setColour (juce::TextEditor::backgroundColourId, voidc.withAlpha (0.65f));
+    search.setColour (juce::TextEditor::textColourId, frost);
+    search.setColour (juce::TextEditor::outlineColourId, seamHi);
+    search.setColour (juce::TextEditor::focusedOutlineColourId, violet);
+    search.setColour (juce::TextEditor::highlightColourId, violet.withAlpha (0.4f));
+    search.onTextChange = [this] { filterBank(); };
+    search.onEscapeKey = [this]
+    {
+        if (search.isEmpty()) { if (onClose) onClose(); }
+        else { search.clear(); grabKeyboardFocus(); }
+    };
+    search.onReturnKey = [this]
+    {
+        if (! items.empty()) load (items.front(), false);
+        grabKeyboardFocus();
+    };
+    filterBank();
 }
 
-std::vector<int> PresetBrowser::itemsOf (int c) const
+void PresetBrowser::filterBank()
 {
-    std::vector<int> out;
     const auto& bank = vessel::PresetBank::factory();
+    const auto words = juce::StringArray::fromTokens (search.getText().trim().toLowerCase(), " ", "");
+    matches.assign ((size_t) cats.size(), {});
+    numMatches = 0;
     for (int i = 0; i < bank.size(); ++i)
-        if (bank.all()[(size_t) i].category == cats[c]) out.push_back (i);
-    return out;
+    {
+        const auto& pr = bank.all()[(size_t) i];
+        const auto text = (pr.name + " " + pr.category + " " + pr.character + " " + pr.description).toLowerCase();
+        if (! std::all_of (words.begin(), words.end(), [&text] (const auto& word) { return word.isEmpty() || text.contains (word); })) continue;
+        const int group = cats.indexOf (pr.category);
+        if (group < 0) continue;
+        matches[(size_t) group].push_back (i);
+        if (pr.category != "Init") ++numMatches;
+    }
+    if (matches[(size_t) cat].empty())
+        for (int c = 0; c < cats.size(); ++c)
+            if (! matches[(size_t) c].empty()) { cat = c; break; }
+    setCategory (cat);
 }
 
 void PresetBrowser::open()
@@ -1860,14 +2034,17 @@ void PresetBrowser::open()
     int c = 0;
     if (cur >= 0 && cur < bank.size()) c = std::max (0, cats.indexOf (bank.all()[(size_t) cur].category));
     hoverItem = hoverCat = -1;
-    setCategory (c);
+    cat = c;
+    search.setText ({}, false);
+    filterBank();
     grabKeyboardFocus();
 }
 
 void PresetBrowser::setCategory (int c)
 {
     cat = juce::jlimit (0, std::max (0, cats.size() - 1), c);
-    items = itemsOf (cat);
+    hoverItem = -1;
+    items = matches[(size_t) cat];
     resized();
     repaint();
 }
@@ -1875,8 +2052,9 @@ void PresetBrowser::setCategory (int c)
 void PresetBrowser::resized()
 {
     // the sheet hangs from the header's preset name (centred on the editor)
-    panel = juce::Rectangle<float> (820.0f, 520.0f).withCentre ({ (float) getWidth() * 0.5f, 260.0f });
-    list = panel.reduced (16.0f).withWidth (176.0f).withTrimmedTop (34.0f).withTrimmedBottom (96.0f);
+    panel = juce::Rectangle<float> (916.0f, 572.0f).withCentre ({ (float) getWidth() * 0.5f, 286.0f });
+    search.setBounds (panel.toNearestInt().getRight() - 298, 8, 280, 26);
+    list = panel.reduced (16.0f).withWidth (192.0f).withTrimmedTop (38.0f).withTrimmedBottom (96.0f);
     info = juce::Rectangle<float> (panel.getX() + 16.0f, panel.getBottom() - 92.0f, panel.getWidth() - 32.0f, 78.0f);
     grid = juce::Rectangle<float> (list.getRight() + 24.0f, list.getY(), panel.getRight() - 16.0f - list.getRight() - 24.0f, list.getHeight());
 
@@ -1911,18 +2089,17 @@ void PresetBrowser::paint (juce::Graphics& g)
     drawCaps (g, "Factory bank", { panel.getX() + 16.0f, panel.getY() + 12.0f, 200.0f, 16.0f }, 10.5f, frost, juce::Justification::centredLeft, 0.24f);
     g.setColour (pewter);
     g.setFont (type::value (12.0f));
-    g.drawText (juce::String (bank.size()) + juce::String::fromUTF8 (" presets  \xc2\xb7  ") + juce::String (cats.size()) + " categories",
-                juce::Rectangle<float> (panel.getX() + 140.0f, panel.getY() + 12.0f, 260.0f, 16.0f), juce::Justification::centredLeft, false);
-    g.setColour (violet.withAlpha (0.85f));
-    g.setFont (type::display (15.0f));
-    g.drawText ("by iisben", juce::Rectangle<float> (panel.getRight() - 216.0f, panel.getY() + 10.0f, 200.0f, 20.0f), juce::Justification::centredRight, false);
-    drawRule (g, panel.getY() + 36.0f, panel.getX() + 12.0f, panel.getRight() - 12.0f, seam);
+    const auto count = juce::String (numMatches) + (numMatches == 1 ? " sound" : " sounds");
+    g.drawText (search.isEmpty() ? count + juce::String::fromUTF8 ("  ·  by iisben") : count + " found",
+                juce::Rectangle<float> (panel.getX() + 146.0f, panel.getY() + 12.0f, 260.0f, 16.0f), juce::Justification::centredLeft, false);
+    drawRule (g, panel.getY() + 41.0f, panel.getX() + 12.0f, panel.getRight() - 12.0f, seam);
 
     // categories
     for (int i = 0; i < cats.size(); ++i)
     {
         const auto r = catRects[(size_t) i];
-        const bool sel = i == cat, hot = i == hoverCat;
+        const bool enabled = ! matches[(size_t) i].empty();
+        const bool sel = i == cat && enabled, hot = i == hoverCat && enabled;
         if (sel)
         {
             g.setColour (violet.withAlpha (0.08f));
@@ -1930,20 +2107,26 @@ void PresetBrowser::paint (juce::Graphics& g)
             g.setColour (violet);
             g.fillRect (juce::Rectangle<float> (r.getX(), r.getY() + 6.0f, 2.0f, r.getHeight() - 12.0f));
         }
-        drawCaps (g, cats[i], r.withTrimmedLeft (14.0f), 11.0f, sel ? violet : (hot ? frost : frost.withAlpha (0.72f)), juce::Justification::centredLeft, 0.22f);
+        drawCaps (g, cats[i], r.withTrimmedLeft (14.0f), 11.0f, sel ? violet : (hot ? frost : frost.withAlpha (enabled ? 0.79f : 0.29f)), juce::Justification::centredLeft, 0.22f);
         g.setColour (sel ? frost : pewter);
         g.setFont (type::value (12.0f));
-        g.drawText (juce::String ((int) itemsOf (i).size()), r.withTrimmedRight (10.0f), juce::Justification::centredRight, false);
+        g.drawText (cats[i] == "Init" ? juce::String() : juce::String ((int) matches[(size_t) i].size()), r.withTrimmedRight (10.0f), juce::Justification::centredRight, false);
     }
     drawSeam (g, list.getRight() + 12.0f, list.getY(), list.getBottom());
 
-    // presets
+    if (items.empty())
+    {
+        g.setColour (pewter);
+        g.setFont (type::value (14.0f));
+        g.drawText ("No matches. Try a name, instrument or style.", grid, juce::Justification::centred);
+    }
     for (size_t i = 0; i < items.size(); ++i)
     {
         const auto& pr = bank.all()[(size_t) items[i]];
         const auto r = itemRects[i];
         const bool isCur = items[i] == cur, hot = (int) i == hoverItem;
-        if (hot) { g.setColour (violet.withAlpha (0.10f)); g.fillRect (r); }
+        if (hot || isCur) { g.setColour (violet.withAlpha (hot ? 0.13f : 0.075f)); g.fillRect (r); }
+        drawRule (g, r.getBottom(), r.getX() + 18.0f, r.getRight() - 5.0f, seam.withAlpha (0.48f));
         if (isCur)
         {
             g.setColour (violet);
@@ -1965,7 +2148,9 @@ void PresetBrowser::paint (juce::Graphics& g)
 
     // info strip: the preset under the mouse, else the current one
     drawRule (g, info.getY() - 6.0f, panel.getX() + 12.0f, panel.getRight() - 12.0f, seam);
-    const int shown = hoverItem >= 0 && hoverItem < (int) items.size() ? items[(size_t) hoverItem] : cur;
+    const bool currentVisible = std::find (items.begin(), items.end(), cur) != items.end();
+    const int shown = hoverItem >= 0 && hoverItem < (int) items.size() ? items[(size_t) hoverItem]
+                    : currentVisible ? cur : items.empty() ? -1 : items.front();
     if (shown >= 0 && shown < bank.size())
     {
         const auto& pr = bank.all()[(size_t) shown];
@@ -1989,7 +2174,7 @@ void PresetBrowser::mouseMove (const juce::MouseEvent& e)
 {
     int hi = -1, hc = -1;
     for (size_t i = 0; i < itemRects.size(); ++i) if (itemRects[i].contains (e.position)) hi = (int) i;
-    for (size_t i = 0; i < catRects.size(); ++i)  if (catRects[i].contains (e.position)) hc = (int) i;
+    for (size_t i = 0; i < catRects.size(); ++i)  if (! matches[i].empty() && catRects[i].contains (e.position)) hc = (int) i;
     if (hi != hoverItem || hc != hoverCat) { hoverItem = hi; hoverCat = hc; repaint(); }
     setMouseCursor (hi >= 0 || hc >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
 }
@@ -1999,7 +2184,7 @@ void PresetBrowser::mouseExit (const juce::MouseEvent&) { hoverItem = hoverCat =
 void PresetBrowser::mouseDown (const juce::MouseEvent& e)
 {
     if (! panel.contains (e.position)) { if (onClose) onClose(); return; }
-    for (size_t i = 0; i < catRects.size(); ++i) if (catRects[i].contains (e.position)) { setCategory ((int) i); return; }
+    for (size_t i = 0; i < catRects.size(); ++i) if (! matches[i].empty() && catRects[i].contains (e.position)) { grabKeyboardFocus(); setCategory ((int) i); return; }
     for (size_t i = 0; i < itemRects.size(); ++i) if (itemRects[i].contains (e.position)) { load (items[i], true); return; }
 }
 
@@ -2014,8 +2199,16 @@ void PresetBrowser::load (int index, bool close)
 bool PresetBrowser::keyPressed (const juce::KeyPress& k)
 {
     if (k == juce::KeyPress::escapeKey || k == juce::KeyPress::returnKey) { if (onClose) onClose(); return true; }
-    if (k == juce::KeyPress::pageUpKey)   { setCategory ((cat + cats.size() - 1) % cats.size()); return true; }
-    if (k == juce::KeyPress::pageDownKey) { setCategory ((cat + 1) % cats.size()); return true; }
+    if (k == juce::KeyPress::pageUpKey || k == juce::KeyPress::pageDownKey)
+    {
+        const int dir = k == juce::KeyPress::pageUpKey ? -1 : 1;
+        for (int i = 1; i <= cats.size(); ++i)
+        {
+            const int c = (cat + dir * i + cats.size()) % cats.size();
+            if (! matches[(size_t) c].empty()) { setCategory (c); break; }
+        }
+        return true;
+    }
     int step = 0;
     if (k == juce::KeyPress::leftKey) step = -1;
     else if (k == juce::KeyPress::rightKey) step = 1;

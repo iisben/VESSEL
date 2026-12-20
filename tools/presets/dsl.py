@@ -143,6 +143,7 @@ def fmt(id, x):
 
 def write(path, presets, author='iisben', header='', first=''):
     lv = json.load(open(HERE + '/levels.json')) if os.path.exists(HERE + '/levels.json') else {}
+    trims = json.load(open(HERE + '/macro_trims.json'))
     order = list(SPECS)
     o = ['<?xml version="1.0" encoding="UTF-8"?>', header, f'<VesselPresetBank version="2" author="{author}">', first.rstrip()]
     for b in presets:
@@ -151,7 +152,20 @@ def write(path, presets, author='iisben', header='', first=''):
         o.append(f'                description={q(b["desc"])}')
         o.append(f'                macros={q("|".join(b["macros"]))} xyX={q(b["xy"][0])} xyY={q(b["xy"][1])}>')
         v = dict(b['v'])
-        if b['name'] in lv: v['out_gain'] = lv[b['name']]
+        if b['name'] in lv:
+            # Preserve output headroom for players. Make up quieter acoustic
+            # frames at the multiband output before reaching for its input.
+            gain = lv[b['name']]
+            v['out_gain'] = min(8, gain)
+            v['ott_out'] = min(12, max(0, gain - 8))
+            v['ott_in'] = max(0, gain - 20)
+        # Measured loudness correction at the end of the macro throw.
+        # Use a regular, editable routing so saved patches remain self-contained.
+        for knob, db in trims.get(b['name'], {}).items():
+            slot = next((i for i in range(1, 7) if f'mac{knob}_dest{i}' not in v), None)
+            if slot is None: raise PresetError(f"{b['name']} has no free slot on macro {knob}")
+            v[f'mac{knob}_dest{slot}'] = 'out_gain'
+            v[f'mac{knob}_amt{slot}'] = amount('out_gain', v['out_gain'], v['out_gain'] + db, b['name'])
         for id in order:
             if id in v:
                 s = SPECS[id]

@@ -1,0 +1,280 @@
+# Name | table frame% cutoffHz envelope layer colour motion space | individual settings | player notes
+[Cine Pad]
+Last Light|265 18 1240 mist choir slow float nave|gran_size=363 gran_reverse=.94 verb_pre=73|Play the last chord one bar early so the reversed fifth arrives at the cut.
+White Fjord|81 53 2420 bow frost wide sway ice|fm_decay=2.42 verb_damp=.43|Spread a ninth across both hands. A cold FM overtone catches the bow change.
+Drowning Sun|118 19 1360 veil undertow tape wind void|gran_stretch=1.48 gran_mix=.39|Hold a high triad over silence. Its lower octave trails behind like a second bass part.
+Slow Cinema|52 45 830 rise String film slow hall|res_bright=.4 res_strike=.09 fenv_a=3420|Leave room for dialogue. A quiet string resonance widens as the filter opens.
+Red Earth|234 63 680 rush cello iron fold loft|form_body=.83 amp_r=1230|Play low fifths just before the downbeat. The bow darkens as the bass enters.
+Pilot Light|65 31 1520 swell glass pulse wave tile|wt_pwm_rate=.72 amp_d=2340|Pulse two close notes beneath a long melody. Let the glass edge die between changes.
+First Snow|102 72 3550 mist prism breath sway ice|gran_spray=.62 gran_density=23|Keep one high note across two chords. Grains two octaves up trace the common tone.
+Solar Return|49 37 910 rise ember choir wind orbit|drone_attack=1.64 drone_spread=.36|Move the bass first. A low drone carries the change until the saw chord catches up.
+Empty Station|123 55 1430 bow Tube stairs float well|res_tune=12 conv_mix=.33|Strike a minor third and release. Listen for the hollow stairwell return.
+Night Census|192 14 1730 bow mouth parallel slow hall|form_res=.6 verb_pre=58|Play the same chord twice, opening the vowel with the wheel on the answer.
+Paper Moons|63 66 1630 veil reverse hiss dust nave|gran_density=9 gran_size=425 noise_hiss=.039|Hold a soft pulse chord through a scene change, then leave the surface noise exposed.
+Copper Lake|166 16 1020 horn bronze slow fold well|fm_fine=-21 amp_r=2120|Use a single low brass note as a pivot. The bronze partial beats against the next chord.
+Above Weather|110 47 3210 rise lace wide sway void|gran_reverse=.32 gran_size=185 verb_low=415|Float a high inversion above strings. Let the octave particles outlast the phrase.
+Kite String|270 69 1890 bow wire smear wave loft|fm_index=.063 wt_drift=.23|Keep the outer two notes still and move the inner violin line by a semitone.
+Moon Pool|92 42 970 swell Bowl warp float orbit|res_decay=7.3 vhs_rate=.23|Play one slow pair of notes. Let the tape movement pull the bowl out of tune.
+Low Meridian|57 36 620 mist floor narrow slow hall|drone_attack=3.3 drone_motion=.33|Hold an open tenth above middle C. The low drone supplies the missing bass.
+Ice Floe|138 57 2700 rush shards choir wind ice|gran_size=75 gran_reverse=.83 verb_pre=116|Separate your chords by a beat to expose the brittle reversed fragments.
+The Crossing|224 24 1120 horn alto sag t2 nave|form_shift=-4 fenv_a=1460|Bring a horn in under a held chord. Lean into pressure at the top of the half-note swell.
+
+[Cine Keys]
+Soft Mechanism|246 3 1130 felt String hiss sway loft|res_strike=.12 res_damper=.87|Overlap quiet notes under a vocal. The felt attack leaves a short wire resonance.
+Porcelain|250 6 3910 tine glass film float tile|fm_fine=9 verb_pre=51|Answer a low motif two octaves higher with fragile, slightly beating bells.
+Dust Jacket|247 26 1560 wire pluck worn dust booth|v2_lpg_decay=.19 amp_r=254|Use clipped, muted chords between snare hits. Leave the gate time to close.
+Round Window|255 56 850 pipe Tube wide wind hall|res_tune=-12 res_mix=.25|Play open fifths with the upper hand. A hollow pipe shadows the melody below.
+Diving Birds|243 15 2870 pluck reverse slow wave orbit|gran_size=207 gran_spray=.21|Play a descending harp figure, then stop for its backwards flutter.
+Tin House|245 3 3180 mallet Bar tank sway ice|res_decay=.87 conv_mix=.32|Alternate high single notes. Short bars leave space for the water tank reflections.
+Distant Steps|253 4 1420 felt wood stairs slow well|v2_lpg_decay=.69 conv_mix=.29|Walk down in soft thirds, one step per beat. Drop the last beat into the stairwell.
+Noon Bell|269 36 4410 glass Bell choir float nave|res_decay=6.8 res_tune=12|Strike once at a scene boundary. Let the upper bell decay across the new harmony.
+Decaying Orbit|240 3 2230 tine chime warp fold orbit|fm_decay=2.71 fm_fine=-9|Repeat a high note more quietly each time to expose the wavering chime.
+Dusty Reel|220 12 1860 wire oxide tape wind loft|fm_feedback=.49 amp_r=317|Play a sparse picked line. Dig into the final chord for a rougher attack.
+Sea Glass|238 29 3210 mallet lace wide sway hall|gran_pitch=24 gran_mix=.24|Leave holes in a marimba pattern for flecks two octaves above the mallet.
+Small Hours|60 44 890 felt tine heat wave booth|fm_env=.17 verb_mix=.061|Play low electric tines very softly. Close intervals fit under a spoken line.
+Tuned Rain|273 38 2150 pin Bowl breath h8D well|res_decay=3.9 res_stiff=.12|Scatter thumb piano notes across dotted eighths and let the bowl tie them together.
+Basalt Keys|251 69 1240 swell Plate iron float hall|res_tune=-5 res_bright=.33|Build a dark plate swell under a cut. Release the mallet before the chord peaks.
+Gold Leaf|254 35 2680 pipe alto slow t4D nave|form_body=.32 form_shift=-1|Hold an organ chord and sing against the dotted-quarter vowel movement.
+Hanging Lamp|282 18 4800 glass bronze pulse wind ice|fm_fine=29 verb_damp=.49|Repeat the same high chime at half speed. Listen to its uneven bronze beating.
+Sunken Piano|67 57 960 felt undertow film slow well|gran_density=6 gran_stretch=1.67|Leave the left hand out. The keys send a late octave down into the gap.
+Mirror Room|249 3 2980 snap frost parallel b8 tile|fm_decay=.93 verb_pre=172 amp_a=8 amp_d=845 fenv_d=180 amp_s=.115 wt_pw=.58|Play a two-note pickup and hold the second key through the eighth-note filter pulses.
+
+[Cine Strings]
+Rosin Line|262 14 1470 bow String breath wind hall|res_mix=.44 res_strike=.08|Play a close bowed melody. Add a quiet fifth above the last note for a duet.
+Tremolo Map|263 5 2150 gate wood wide q16 loft|v2_lpg_decay=.83 verb_pre=41|Hold violin double stops for sixteenths. Change the bottom note every other beat.
+Black River|274 11 740 rise floor sag slow nave|drone_motion=.48 fenv_a=4100|Sustain a high inversion while low strings emerge underneath the rising filter.
+Salt Quartet|266 58 1980 rush cello film sway tile|form_body=.89 amp_a=156|Stagger four entrances. Let the bright bow attacks fall away into a wooden body.
+Threadbare|267 19 1190 reed wire worn dust loft|fm_fine=-12 amp_r=281|Phrase a frayed solo in short pairs, leaning harder on the second note.
+Cut Silk|257 6 1890 pluck pluck narrow flick booth|v2_lpg_strike=.91 v2_lpg_decay=.21|Alternate short pizzicato octaves beneath a held pad. Keep the pedal up.
+Red Bows|264 21 2310 brass buzz burn r8 hall|fm_env=.31 amp_a=63|Hold two low notes for a sawing eighth-note ostinato against slow brass.
+String Theory|44 18 890 mist glass choir float ice|fm_index=.071 fm_fine=4|Bring in two saw voices a beat apart and let the glass harmonic join them.
+Green Room|239 8 2670 pluck String tape wave near|res_damper=.92 res_bright=.81 wt_pw=.27 wt_level=.73 res_mix=.61 res_pos=.19|Pick a repeating midrange figure and mute each note to hear the steel bite.
+Lacquer|272 5 3250 wire Bar steel fold tile|res_decay=.65 res_strike=.76|Double a rapid plucked phrase with the dry knock of a wooden bar.
+Cloud Chamber|117 32 1150 veil choir wide slow void|gran_density=11 gran_stretch=1.82|Hold one open chord into the next. Reversed fifths blur the change.
+Blade Choir|42 14 2020 rise air parallel s2 hall|form_res=.62 amp_a=560|Sustain a low string chord for four beats as the upper vowel climbs in steps.
+Old Bridge|233 4 960 wire wood hiss wind loft|v2_lpg_strike=.78 v2_lpg_decay=.42 amp_s=.24|Play a walking low line. Let the pluck shiver briefly after each release.
+Knee Deep|241 9 1560 cut hammer bounce t8D booth|fm_decay=.087 amp_r=145|Accent muted guitar upbeats against the dotted filter motion.
+Bowed Signal|156 49 1830 cry Tube slow float orbit|res_tune=7 res_pos=.21|Hold one high bow stroke over a drone. A hollow fifth pushes through the middle.
+Blue Horses|46 5 1270 swell reverse smear p4 well|gran_size=386 gran_density=8|Hold a fifth on the quarter pulse and change its top note through the reverse tail.
+Radio Viola|236 26 1730 reed cello radio sway loft|form_shift=-5 form_body=.62|Play narrow midrange harmonies to put a grainy viola behind a clean lead.
+Hill of Wires|147 71 2980 horn wire pulse wind nave|fm_env=.095 verb_low=370|Open a chord from the top down. Let the wire overtone sit above a heavy bass part.
+
+[Cine Drone]
+Water Table|203 22 470 veil floor slow wind void|drone_attack=3.93 drone_spread=.24|Hold one or two notes above C3. A low pedal rises slowly underneath.
+Old Reactor|206 8 970 mist Plate iron wave well|res_decay=5.1 res_tune=-12 conv_on=On conv_ir=Water_Tank conv_mix=.26|Hold one low note under a quiet scene. The engine rattles a plate inside a tank.
+Low Country|271 29 1180 rise bass pulse slow hall|form_res=.57 fenv_a=3670|Sustain a low reed for a full breath. Use the wheel to open its vowel.
+Red Shift|108 63 1680 swell drag parallel fold orbit|gran_stretch=1.39 gran_reverse=.39|Hold two notes a semitone apart. A lower grain layer smears the moving filter peaks.
+Pressure Hull|187 14 540 hold Bowl pipe b2 well|res_stiff=.26 res_decay=8.4|Let one bowl ring through four half-note pulses before changing the bass.
+Passing Cars|114 75 2310 rush reverse worn sway loft|gran_size=224 gran_spray=.58|Play a passing high note above a held low one. The reverse layer carries it back.
+Wintering|354 59 1060 veil ember breath float nave|drone_attack=2.6 drone_tone=.29|Hold a minor third through a long fade. A low octave warms the choir.
+Under Glass|136 32 2900 bow prism film slow ice|gran_reverse=.77 gran_density=12|Play one quiet high note against a stable root and wait for the octave shimmer.
+Distant Engines|217 16 660 rise growl sag t2 void|sub_weight=.37 verb_low=432|Hold a motor-like bass note under a slow build. Count the half-note swells.
+Long Division|295 57 1850 mist split snake s4D orbit|fm_fine=-14 fm_decay=.83|Let a detuned three-to-two FM tone turn against dotted steps for several bars.
+Ore Body|182 39 560 swell Gong bounce fold well|res_decay=7.7 res_pos=.38|Strike a low fifth softly. Bring the gong forward with Ring after the attack.
+High Desert|330 47 2100 veil air hiss wind hall|form_res=.33 form_mix=.57|Hold a thin upper interval over a dry beat. Move the breath with the wheel.
+The Narrows|179 68 1150 gate Tube narrow p8 tile|res_pos=.49 amp_r=866|Hold a narrow pipe ostinato in eighths while the bass changes underneath.
+Silt|77 55 740 mist undertow warp sway void|gran_mix=.25 gran_stretch=1.23|Leave a low wave hanging across a rest. Its lower octave moves more slowly.
+Far Beacon|93 24 3350 brass frost wide b4D ice|fm_decay=2.65 verb_mix=.36|Repeat a high signal over a low chord, letting dotted pulses mark the distance.
+Sun Dial|197 26 1320 rise choirlow tape slow nave|drone_motion=.23 drone_tone=.38|Keep a central drone still while the harmonics above it rotate. Add one passing note.
+Tide Mark|287 41 920 horn moth smear wind well|gran_size=153 gran_chance=.17|Hold a wave until reversed fragments appear. Release into the next downbeat.
+Oxbow|79 65 1750 rush coil choir h2 hall|fm_feedback=.36 fm_fine=5|Let the low FM shadow change twice a bar under a static chord.
+
+[Cine Impact]
+Iron Choir|222 47 930 brass Gong burn hit nave|res_decay=5.92 res_bright=.52|Mark the cut with brass and gong. Hit a low fifth together and hold.
+Crater Drum|84 12 710 crack Membrane iron drop well|res_pos=.26 res_damper=.9 amp_d=1530 amp_s=.038|Place a single pitched membrane on beat one. The octave drop leaves a steady sub.
+Falling Sky|109 69 2100 wave undertow smear dive void|gran_density=5 verb_decay=15.2|Start a high hit before a drop. Let it fall an octave through the transition.
+Air Lock|230 27 1370 cut hammer pipe hit booth|fm_decay=.043 conv_mix=.31|Answer the kick with short brass hits. Leave a beat for the pipe reflections.
+Rift Bell|221 33 3620 slam Bell tape wind ice|res_decay=5.64 res_pos=.27|Strike the bell through a low chord, then mute the chord and let the bell hang.
+Stone Circle|301 64 1230 thud Membrane stairs t8D hall|res_decay=1.05 sub_tone=.33|March a low membrane in quarters against the dotted-eighth filter accent.
+Siren Tower|225 38 820 horn bass fuzz lift well|form_shift=-9 amp_a=173|Hold through the rising fifth. Use the low brass vowel to announce a scene change.
+Rain of Nails|199 51 2450 crack shards steel flick tile|gran_size=34 gran_density=54|Strike one sharp accent above the kick and leave room for the metal fragments.
+Toll Road|226 74 1270 hold Tube burn p4 hall|res_bright=.34 amp_r=762|Hold a horn across two beats. A pipe resonator punctuates each quarter.
+Landing Gear|207 23 960 slam clank bounce drop loft|fm_decay=.071 fm_fine=-45|Hit a low octave on the landing. The metallic knock ends before the bass settles.
+Signal Fire|229 10 1560 brass ember sag r4D orbit|drone_attack=1.28 drone_level=.26|Let a dotted brass warning repeat until the drone takes over.
+Static Charge|103 45 2780 wave dust bits g16 ice|gran_size=26 gran_chance=.34|Hold a noisy hit through the break. Release on the first clean downbeat.
+Cold Hammer|252 3 1820 mallet Bar iron hit booth|res_pos=.33 res_decay=.79 amp_d=1260 amp_s=.052 res_damper=.57|Double a pitched drum with short steel bars, alternating strong and weak hits.
+Broken Lift|190 37 1250 swell reverse narrow lift well|gran_size=457 gran_density=12|Start the reverse intake a beat early and hold the chord through its climb.
+Ship Breaker|213 26 590 slam growl tear dive void|sub_weight=.55 amp_r=1380|Start above C2. Let the scrape fall across the sub as a section ends.
+First Contact|223 68 1180 rise split wide slow nave|fm_fine=-11 verb_pre=88|Open a new section with a slow detuned brass chord after a bar of silence.
+Red Alarm|148 52 2040 gate oxide radio q8 tile|fm_index=.18 amp_r=110|Alternate two notes a fourth apart. Hold the second for an interrupted warning.
+Timber Fall|233 2 890 slam wood tank drop hall|v2_lpg_decay=.33 amp_r=340|Play a single low string on the final beat. It drops into a damp wooden knock.
+
+[Witch Bass]
+Candle Wax|101 32 570 boom root heat drop near|glide=242 amp_r=327 sub_tone=.12|Let the first attack fall an octave, then overlap two low notes for a slow, rounded slide.
+Club Shroud|57 69 930 slide octave fuzz wind booth|glide=163 wt_fine=-8 v2_bbd_mix=.23|Hold a clean root while the upper saw beats against it. Slide into the last eighth.
+Slow Venom|40 44 480 acid growl snake t4 well|flt_b_res=.51 amp_r=260|Repeat a low pulse in quarters. Push the two filters together with Twin.
+Night Coach|196 18 790 thud rumble iron hit near|sub2_level=.16 amp_r=192|Double a slow kick on beat one. Leave a gap after the lower octave hits.
+Blood Orange|305 22 1120 cut reed burn r8 loft|fm_decay=.078 amp_r=183|Play clipped reed bass off the beat and answer one octave up.
+Sea Witch|313 57 750 hold bass worn sway hall|form_shift=-9 vhs_rate=.27|Sustain the root through the verse. Sweep the tape-warped vowel open on the wheel.
+Grain Elevator|97 27 1450 gate skip bits g8D booth|gran_div=1/8T gran_size=68 gran_chance=.38|Keep the bass on one note. Triplet repeats break across dotted eighths.
+Purple Motor|99 42 1260 slide oxide wide fold tile|glide=159 fm_fine=7 verb_low=478|Play a broad saturated bass hook. Overlap the return to the low root.
+Null Chapel|75 55 360 boom growl tape slow near|sub_weight=.34 sub_tone=.73 amp_r=525|Play one round note below the vocal. Presence brings out harmonics on small speakers.
+Hollow Teeth|71 36 970 cut Tube narrow p8 booth|res_decay=.76 amp_r=92|Play a short hollow upbeat. Hold the last note to reveal the eighth-note pump.
+Night Swim|107 21 680 hold reverse slow float well|gran_pitch=-12 gran_reverse=.88 gran_mix=.28|Let a dark bass note ring through the drum break. Reversed octaves fill the gap.
+Rope Burn|121 17 1740 thud hammer tear drop loft|fm_env=.39 amp_r=132|Put a hard descending strike before the snare. Cut the note as the tube rasps.
+Blood Moon|304 74 1020 slide mouth parallel b2 hall|form_res=.39 glide=114|Join a rising bass interval and move the wheel against the half-note vowel.
+Low Candle|68 36 490 boom octave sag wind booth|wt_level=.49 sub1_level=.68 glide=276|Keep a soft square above a steady sine. Move down by step beneath slow chords.
+Basement Fog|80 63 890 hold undertow film t4D well|gran_size=442 gran_density=5 verb_pre=104|Play the bass high for a bar. A lower grain layer answers under dotted quarters.
+Ash Circuit|310 15 1420 acid buzz rust h8 near|fm_feedback=.38 amp_r=242|Repeat one dirty eighth-note figure. Let the random accents supply the variation.
+Chrome Cross|45 58 2140 gate String choir q16 tile|res_damper=.62 res_bright=.42|Hold a saw note for a bar. A bowed string hangs across the sixteenth-note gates.
+Two Graves|76 27 690 slide rumble pulse roll near|sub2_oct=-1 sub2_level=.28 glide=205|Connect the last two notes of a phrase for a slide across both sub registers.
+
+[Witch Lead]
+Pale Rider|36 28 1860 slide reed slow sway hall|glide=179 verb_mix=.3 verb_pre=79|Slide a short pickup into a long nasal saw. Leave the next beat empty.
+Lip Stain|351 71 2420 cry mouth warp float well|glide=310 form_shift=-5 verb_decay=9.9|Approach a high vocal note from below. Let the vowel smear into the release.
+Soft Knife|59 62 2640 reed wire tape wind tile|fm_feedback=.08 amp_r=169 verb_damp=.61|Cut through a dense pad with a thin wire lead. Keep the ends of the phrases dry.
+Sleep Signal|64 45 1370 call hollow pulse wave orbit|glide=92 fm_decay=.9 verb_pre=142|Hold a hollow pulse for two beats. Answer an octave down after the reflection.
+Friday Black|315 27 1940 brass oxide burn p4 loft|verb_low=329 amp_r=465|Enter just before the beat. Let the brass lead pump in quarters over the snare.
+Hex Film|321 75 2710 slide lace worn fold ice|gran_density=13 gran_reverse=.91 glide=172|Slide between retro keys and leave a rest for the reversed high octave.
+Violet Static|86 48 1580 cry alto wide slow nave|form_shift=-4 amp_a=187 verb_pre=127|Hang a high call above slow chords. Increase pressure to roughen the sustained note.
+Locked Door|6 31 1130 gate wood narrow q8D booth|v2_lpg_decay=.49 amp_r=213|Sustain a square whistle for dotted cuts, then release just before the downbeat.
+Bad Weather|149 18 2220 cut clank fuzz hit near|fm_decay=.066 verb_damp=.57|Throw a short metallic cry into the gap after a vocal phrase.
+Wire Mother|126 69 3270 slide coil smear t8 hall|fm_fine=-6 glide=204 verb_pre=96|Slide in eighths. A half-ratio FM tone curls under the lead as you change direction.
+Glass Jaw|283 36 2840 call bronze bits dust tile|fm_fine=-34 amp_a=107|Start the cracked bell softly, then lean into the brass body with pressure.
+Medicine|235 6 1680 reed Tube breath sway loft|res_mix=.31 res_pos=.34 glide=84|Play a breathy reed line in the middle octave. Leave short rests like breaths.
+Neon Scar|58 73 2180 hold buzz snake s4 orbit|flt_b_res=.43 glide=134 verb_mix=.26|Keep one pinched note high for four beats as the filter climbs in steps.
+Back Mask|343 26 2360 cry reverse film wind void|gran_size=411 gran_stretch=1.37 verb_decay=16|Play a two-note vocal answer, then leave a full bar for the reversed syllables.
+Sweet Rot|90 51 1230 acid mouth tear r16 booth|form_shift=-4 amp_r=138|Repeat a clipped acid line against a sustained bass. Hold for sixteenth-note vowels.
+Sworn Enemy|50 34 1740 slide choirlow iron t2 well|drone_motion=.28 glide=231 verb_damp=.74|Glide the saw over a steady drone. Anchor the phrase in the middle register.
+
+[Witch Pad]
+Nocturne Lake|48 39 980 mist alto worn float nave|form_shift=-5 verb_pre=124|Hold a wide saw chord and close the vowel with the wheel as the hook enters.
+Red Veil|325 25 1730 rise reverse choir wind void|gran_pitch=-5 gran_density=11 amp_r=3820|Play a sung chord into the next bar. A reversed fourth hangs below the change.
+Silk Fever|30 63 1520 bow hollow warp sway hall|fm_fine=-4 vhs_rate=.32 verb_mix=.32|Sustain a pulse chord behind a dry vocal. Let the tape bend between phrases.
+Neon Funeral|157 46 1270 rush ember wide p4 well|drone_tone=.34 drone_attack=1.03 verb_decay=8.1|Hold wide saw chords in quarters. The low drone fills each dip in the beat.
+Rooftop Mass|334 31 2440 pipe Tube tape b2 nave|res_bright=.4 res_decay=2.87|Play high choir chords like an organ, breathing once every two beats.
+Dark Water|83 45 770 veil undertow slow slow void|gran_stretch=1.7 amp_r=5680|Let go of the chord early. The reversed octave and long fade lead into the drop.
+Mercury Kiss|124 57 2790 swell glass film wave ice|fm_decay=1.73 fm_fine=-8 verb_pre=71|Play a brief wide chord. Save the next beat for a wavering glass aftersound.
+Bleached Denim|153 24 1880 gate moth radio q8 tile|gran_div=1/16T gran_size=57|Hold narrow gated chords over a half-time beat. Let the reverse cuts answer the snare.
+Thorn Garden|215 7 1130 rise String iron fold orbit|res_decay=4.23 res_stiff=.09|Swell a rough bow under the chorus. Pull the upper string forward with Ring.
+Faint Print|173 73 1320 felt choir hiss dust hall|gran_size=355 gran_spray=.22|Tap the same soft chord twice. A reversed fifth lingers over the next change.
+Burnt Flowers|161 33 970 swell cello sag wind well|form_body=.91 amp_d=4100|Play a gritty stack above the bass, letting the bright onset give way to wood.
+Double Exposure|51 55 1970 mist lace pulse t4D ice|gran_density=14 verb_pre=118|Play open fifths in dotted time and let the top octave shimmer in the gaps.
+Bruise Blue|139 62 2480 rush coil narrow sway loft|fm_fine=-13 flt_b_cut=1150|Place a low hollow countertone below a wide pad. Shift the upper band with Twin.
+Rain on Tape|81 81 3250 veil dust worn float nave|gran_pitch=12 gran_density=45 verb_damp=.69|Sustain soft chords under a lead. Higher grains scatter through the worn tape tail.
+False Dawn|54 41 1650 horn air choir r2 orbit|form_shift=1 amp_a=640|Hold a brass-like choir for half-note breaths. Change the chord on the second swell.
+Night Tithe|4 24 1410 bow Plate smear slow hall|res_decay=4.95 res_bright=.41|Release a soft saw chord before the beat to leave a shifting metal plate behind.
+
+[Witch Vox]
+Mourning Call|323 21 1540 call alto film wind nave|form_shift=-6 verb_pre=124|Alternate a low open call with short high answers. Close the voice with the wheel.
+Angel Dust|344 46 2830 mist dust wide sway ice|gran_pitch=24 gran_mix=.17 verb_damp=.62|Hold a quiet choir behind a lead and leave the high octave flecks exposed at the end.
+Choir Cut|333 28 2010 gate mouth tape q8 well|form_shift=-7 amp_r=165|Hold two dissonant voices through a half-time snare for a hard eighth-note chop.
+Spirit Box|356 17 1930 reed skip radio g16 loft|gran_div=1/16T gran_chance=.62 gran_pitch=-5|Keep a voice key down. Pitch-shifted syllables interrupt the straight sixteenths.
+White Lips|345 10 3200 bow air breath float hall|form_mix=.63 form_res=.36 verb_low=467|Lay a breathy flute chord above the main choir. Keep the top note soft.
+Low Prayer|368 43 970 rise bass iron slow nave|form_vowel=3.81 form_shift=-10 verb_pre=87|Raise the wheel through a held low hum to open it into a chant.
+Velvet Rope|336 37 1810 rush cello slow fold tile|form_body=.65 amp_a=86|Use a gentle consonant on the pickup. Hold the string-like vowel into the next bar.
+Black Lace|326 19 2490 swell lace worn r8D orbit|gran_size=173 gran_reverse=.9|Sustain a midrange phrase. High reversed voices answer between dotted accents.
+Night Shift|375 63 1190 hold growl burn t4 booth|sub_tone=.39 sub1_level=.52|Double a bass hook an octave up with a low, throaty voice on each quarter.
+Sleeping Twin|370 56 2220 veil choir choir slow void|gran_size=404 gran_density=9 verb_decay=12.7|Hold a single choir note until its delayed fifth emerges. Change only the bass.
+Broken Word|338 24 2840 cut oxide bits h16 near|fm_env=.32 amp_r=125 verb_mix=.14|Place short digital speech accents after the snare and vary how hard you play.
+High Mass|335 71 2690 pipe alto parallel b2 nave|form_shift=2 flt_b_res=.46 verb_mix=.39|Hold a tight minor second high above a low pedal. Ease the wheel up together.
+Ice Tongue|286 31 3780 glass mouth warp sway ice|form_res=.64 amp_r=2450 verb_damp=.54|Strike a bell syllable on the top note of a chord and wait for the vowel to wobble.
+Mute Witness|353 8 1430 horn undertow hiss wind well|gran_reverse=.96 gran_density=7 noise_hiss=.031|Duck a hum beneath a lead line. Leave space for a low reverse answer and hiss.
+Oath Keeper|378 25 1910 brass Tube sag p4 hall|res_tune=-12 res_mix=.22 verb_low=326|Hold a dark chant in unison with the kick, one pulse per beat.
+Last Syllable|360 16 1940 reed reverse smear dust orbit|gran_size=244 gran_reverse=1 verb_pre=168|Tap a final consonant, then let the reversed syllable finish the phrase.
+
+[Witch Pluck]
+Night School|277 24 2920 tine Bell worn float well|res_decay=3.25 res_stiff=.23|Pick out a sparse minor melody above a low pedal with uneven school bells.
+Silk Cut|3 43 1340 pin pluck pulse t8 booth|v2_lpg_decay=.16 amp_r=67 amp_d=570 amp_s=.063 v2_lpg_strike=.88|Repeat a narrow pulse just ahead of the beat. Release cleanly before the snare.
+Wax Doll|242 19 1850 mallet wood tape sway loft|v2_lpg_decay=.23 v2_tex_mix=.04|Play a soft wooden tap between kick hits. Accent the last note for finger noise.
+Silver Tooth|135 7 2340 snap bronze rust dust tile|fm_decay=.18 verb_damp=.54|Double the high hat with a bronze tick, then drop one hit to expose its tail.
+Back Alley|232 23 920 thud String fuzz hit near|res_damper=.95 amp_r=104|Pick one low note off the beat. Let the bent attack fall onto a short wire tail.
+Fast Sleep|331 48 2180 pluck mouth slow r8D hall|form_shift=-5 amp_r=256|Play a soft plucked syllable ahead of a dotted vowel answer.
+Red Thread|285 34 3420 tine coil warp flick orbit|fm_fine=14 verb_pre=89|Alternate high octaves, leaving the wavering half-ratio tone underneath.
+Stone Fruit|253 8 850 snap Membrane bounce wave booth|res_bright=.27 res_decay=.78 amp_a=2.5 amp_d=538|Double a nylon snap with a low hand drum. Play just behind the beat.
+Porch Light|251 15 3120 glass frost hiss slow nave|fm_decay=2.37 verb_pre=107|Close a phrase with a soft mallet and let the faint electrical overtone remain.
+Puppet Wire|154 55 1710 wire skip bits g8 tile|gran_size=32 gran_reverse=.61|Hold a square pluck through the next eighth and let it catch on the digital splice.
+Black Salt|94 9 910 snap hammer burn t16 near|fm_decay=.039 amp_r=82|Articulate a fast, syncopated line with hard consonants. Skip the first beat.
+Coffin Lid|188 21 2180 mallet Bar pipe drop well|res_tune=-12 res_decay=.7 conv_mix=.32|Use one low note at a time for a falling woodblock inside a pipe.
+Haze Bell|280 46 4100 felt lace wide fold ice|gran_size=211 gran_density=15 verb_damp=.6|Tap a soft bell high above the hook. Leave the reversed octave in the air.
+Pulse Charm|69 59 1540 cut air narrow p4D loft|form_shift=2 form_res=.56|Play a short square figure against dotted-quarter vowel accents.
+Tin Crown|284 17 2660 pluck Plate iron wind hall|res_stiff=.49 res_decay=2.46|Arpeggiate a dark organ chord and let a thin metal plate join the notes.
+Headlights|55 39 870 snap reverse film t8T orbit|gran_size=146 gran_chance=.24|Play a short saw stab at the end of the bar. Reversed triplets flicker into the next.
+
+[IDM Bass]
+Rubber Index|142 34 540 acid oxide bounce t16 near|flt_a_res=.55 amp_r=132 clock=1/8T|Alternate short and held bass notes. Triplet movement pushes against the sixteenths.
+Folding Chair|192 49 1120 thud octave bits hit booth|amp_r=140 crush_rate=8100|Double a low kick with a folded octave. Play a softer digital knock on the upbeat.
+Bad Sector|100 16 1730 cut skip rust g16 tile|gran_chance=.62 gran_div=1/32 clock=1/8D|Play a clipped bass gate and leave the next beat for the fast splice repeats.
+Wet Contact|219 52 710 gate mouth snake p8D loft|form_shift=-4 clock=1/4T|Slide the vowel over a dotted bass gate. Play long enough to hear both clocks.
+Tensor|96 65 930 slide hollow pulse roll near|glide=84 wt_pwm_rate=.79 wt_pwm=.28|Join a low note to its fifth and back while the hollow pulse changes width.
+Cinder Block|177 21 1220 crack Membrane burn drop booth|res_decay=.52 res_pos=.39 amp_r=101|Play the octave fall like a kick. Short notes keep the membrane clear of the next hit.
+Dial Tone|309 28 1470 hold wire radio s8 tile|fm_fine=12 clock=1/16T|Hold one note for a wire overtone in stepped eighths. Release at the fill.
+Plasma Foot|137 33 815 acid growl parallel h16 near|flt_b_cut=573 clock=1/8T|Keep the root steady while the second filter scatters sixteenth-note accents.
+Mine Cart|306 46 1020 thud Bar iron r8T loft|res_pos=.28 res_decay=.74 clock=1/4|Play a low triplet figure and let the metal bar mark its first note.
+Small Error|167 18 1470 thud clank steel flick booth|fm_decay=.047 fm_fine=24|Interrupt a long bass line with one short digital chirp. Vary the velocity.
+Phase Key|140 70 1160 slide coil smear b4D well|fm_fine=-17 glide=104 clock=1/2|Overlap two bass notes under dotted movement. Listen for the phasing lower countertone.
+Elastic Band|195 37 750 cut wood narrow q8 near|v2_lpg_decay=.31 clock=1/8T|Play a muted stab, then hold its repeat through the second gate.
+Overdub|307 26 1370 boom drag worn wind hall|gran_pitch=-7 gran_chance=.36 vhs_rate=.26|Hold a gritty root across a rest in the drums. Listen for the lower pitched answer.
+Ratchet|209 41 1950 gate hammer tear g32 booth|fm_decay=.042 clock=1/8D|Hold the bass through a one-beat fill. Fast interruptions ride over the sub.
+Overhead Wire|312 24 1650 reed shards wide t8T orbit|gran_size=72 gran_div=1/16T clock=1/8|Play the bass in straight eighths. High fragments spread across the triplet accents.
+Logic Gate|89 61 470 hold root sag w16 near|sub_tone=.19 clock=1/4T|Hold a quiet root under a sixteenth-note saw sweep. Open the filter on the last beat.
+
+[IDM Keys]
+Bit Garden|152 56 2250 felt glass bits h8 loft|fm_decay=.81 clock=1/4T|Repeat a soft folded dyad and leave the eighth-note color changes to the synth.
+Milk Glass|279 32 3850 glass Bowl wide float ice|res_stiff=.24 res_decay=5.46 verb_damp=.45|Keep the upper notes unresolved and listen for two bell tones beating together.
+Hard Reset|128 8 1810 thud hammer steel hit near|fm_decay=.031 amp_r=73|Mark the start of a loop with a hard reset click. Answer an octave down.
+Blank Tape|62 66 1430 tine reverse worn wind well|gran_size=371 gran_density=10 vhs_rate=.18|Cut off the keys halfway through a chord. A worn reverse layer finishes it.
+Printed Wire|186 19 1730 wire pluck iron t8D booth|v2_lpg_decay=.42 clock=1/16|Repeat a short additive chord in straight time against a dotted filter accent.
+Blue Cells|345 9 3210 pipe frost slow s4 tile|fm_fine=11 clock=1/8D verb_low=340|Hold a high organ inversion. Let a new harmonic step out on each beat.
+Drop Frame|88 43 1520 snap moth radio g8 hall|gran_div=1/16T gran_chance=.46 clock=1/8T|Play sharp chords on alternating beats. The reverse layer skips through the gaps.
+Fixed Point|68 77 930 pipe hollow narrow wave loft|fm_feedback=.14 wt_pw=.41|Hold a hollow organ center while moving the outer notes around its slow pulse.
+Open Circuit|127 35 2410 felt Plate parallel fold orbit|res_tune=7 res_mix=.28 verb_pre=102|Break a chord into single notes. A metal plate a fifth above joins the attacks.
+Home Computer|247 9 2940 pin split rust q16 near|fm_fine=-17 clock=1/8D amp_r=66|Play very short triads, then hold the last one to break it into chip-like gates.
+Loose Change|273 12 3940 mallet chime tank dust ice|fm_fine=22 conv_mix=.32 verb_damp=.42|Drop thumb piano notes into a tank. Leave a beat between the metallic reflections.
+Float Test|81 12 1830 swell lace pulse slow void|gran_density=18 amp_a=472 verb_pre=133|Play soft chords ahead of the beat. Wait for the octave cloud to meet them.
+Silicon Reed|275 33 1650 reed buzz film t4T hall|fm_feedback=.22 clock=1/8D|Press into a rough reed on the last of three notes against a straight drum loop.
+Folded Card|72 43 1210 snap skin bounce p8 booth|v2_lpg_decay=.24 clock=1/8T|Make a dry paper snap on the upbeat and let the second chord spring back.
+Mirror Bit|136 68 3260 glass prism smear flick orbit|gran_size=153 gran_reverse=.85 gran_density=12|Play a gentle broken chord. Reversed grains two octaves up trace the gaps.
+Dateline|318 25 1560 tine alto choir b8D nave|form_shift=-3 clock=1/4|Change the chord on the downbeat while a soft vowel moves across dotted eighths.
+
+[IDM Pluck]
+Pin Matrix|132 24 2100 pin tine bits h16 booth|fm_decay=.074 clock=1/8T amp_d=471|Scatter high, short notes in groups of five across a changing sixteenth-note grid.
+Split Pea|257 5 1480 pluck coil heat hit loft|fm_fine=-9 amp_r=132|Double a dry low pluck with a quick upper flick. Use a single grace note.
+Small Magnet|98 43 3100 snap Bar tape roll tile|res_damper=.96 res_decay=.91|Alternate long and clipped keys to damp the metal bar at different points.
+Fold Line|118 71 1300 wire glass parallel s8D hall|fm_index=.081 clock=1/4T|Play the attack straight and let the glass edge climb through dotted steps.
+Rain Chain|281 32 4130 mallet shards steel dust ice|gran_size=38 gran_spray=.7 verb_damp=.53|Repeat a bell note at changing velocities. The high spray joins into a chain.
+Hiccup|214 37 1930 cut skip bounce g16T near|gran_size=22 gran_div=1/32 clock=1/8|Put a triplet stutter on the last beat of a straight pattern, then leave a gap.
+Carbon Copy|170 23 1680 pin mouth radio p8 booth|form_shift=-3 amp_r=63 clock=1/16T amp_d=530 amp_s=.051|Echo a dry talking click immediately at lower velocity, like a ghost note.
+String of Beads|73 64 2380 pluck String wide t16 orbit|res_pos=.22 res_decay=1.53 clock=1/8D|Pick a five-note square pattern and let the wire resonate between strokes.
+Patch Cable|165 31 2950 snap clank narrow flick tile|fm_feedback=.39 fm_decay=.053|Use the metallic sync attack as an offbeat tick below a high hat.
+Glass Ant|249 3 4500 tine prism smear w8 ice|gran_size=88 gran_density=32 clock=1/8T|Tap a high toy mallet and hold the last note to lift the tiny reflections.
+Phase Pin|56 29 1190 pin oxide snake h8T near|v2_fb_filter=.36 v2_fb_fm=.19 clock=1/8 amp_a=3.5 amp_d=662 amp_s=.061 flt_env=.385|Play sharp saw ticks with changing accents through the two feedback paths.
+Pebble Drive|252 4 1800 mallet Membrane burn drop loft|res_stiff=.34 res_decay=.6|Alternate the marimba attack with a lower hit. Let the membrane follow the pitch drop.
+Key Bounce|112 18 2050 wire wood pulse r16 hall|v2_lpg_decay=.72 clock=1/4T|Play two fast pulse notes and hold a third through the closing gate.
+Paper Wasp|167 73 3150 snap dust rust roll tile|gran_size=27 gran_spray=.83 amp_r=129|Use a thin buzzing strike behind a bass hit. Leave the high spray uncovered.
+Cross Stitch|242 7 1380 felt reverse film q8D well|gran_density=11 gran_size=263 clock=1/8T|Interlock a picked figure with its reversal. Leave a rest after each dotted cut.
+Grain of Sand|288 36 2540 pin skin hiss wind booth|v2_lpg_decay=.18 noise_hiss=.027|Double a soft snare ghost note with a dry tick and a trace of metallic dust.
+
+[IDM Pulse]
+Divided Air|119 34 1890 gate air wide q16 hall|form_shift=1 clock=1/8T|Hold a triad for chopped sixteenths. Move the vowel in eighth-note triplets.
+Limp Clock|126 21 1180 hold Bar bounce r8D booth|res_decay=2.13 clock=1/4|Hold an uneven dotted pulse against the kick and let the bar ring across the beat.
+Cloud Relay|117 73 2750 bow choir choir t8T orbit|gran_size=236 gran_density=16 clock=1/4|Trade two chords across the bar. A reversed fifth drifts over the triplet pulse.
+Piston Logic|89 19 720 acid oxide iron p4 near|fm_feedback=.34 clock=1/8T|Hold a low note for a resonant push on every quarter. Answer with short octaves.
+Toy Assembly|245 4 2430 gate wire bits s8 tile|fm_fine=-15 clock=1/8D|Keep a small music-box chord down for two bars and listen to the staircases cross.
+Folding Time|192 74 1760 gate reverse parallel g8T well|gran_size=212 gran_reverse=.9 clock=1/8|Play straight eighths, then hold a chord for reversed fragments between triplet cuts.
+Glass Lathe|282 58 3370 rush wire steel w16 ice|fm_decay=.29 verb_damp=.48 clock=1/4T|Let the chime rotate through a bar. The filter catches a new edge each sixteenth.
+Broken Meter|211 26 1150 hold skip rust h16 loft|gran_div=1/16T gran_chance=.58 clock=1/4|Keep the chord still for a bar of random sixteenths and faster triplet fragments.
+Palm Reader|241 6 1420 reed String tape q8 hall|res_damper=.84 clock=1/4T|Hold two plucked strings through the eighths and damp them both at the bar line.
+Wire Fence|26 61 1830 pipe hollow pulse r16T booth|fm_index=.23 clock=1/8D|Sustain a square core across fast triplets. Move the bass in dotted eighths.
+Sodium Grid|115 28 2740 rise lace slow b4D nave|gran_density=14 gran_size=169 clock=1/2|Bring a long chord in before the downbeat. Its high octave swells in dotted quarters.
+Head Count|347 47 1990 gate mouth snake p8 orbit|form_shift=-4 clock=1/4T|Hold a vocal chord against the eighth-note pump. Sweep the wheel through the triplets.
+Catwalk|104 22 890 brass hammer burn q4D loft|fm_decay=.069 clock=1/4T|Play a broad saw stab, then sustain the repeat to reveal dotted-quarter cuts.
+Tape Measure|173 31 1540 hold drag worn s16 well|gran_pitch=-7 gran_stretch=1.54 clock=1/8T|Hold a staircase of sixteenths across a slower pitched-down tape shadow.
+Remainder|302 43 2340 swell split smear g32 tile|fm_fine=18 clock=1/4T|Add a brief flurry at the end of a bar. Hold for the slower filter steps.
+Clock Salt|204 37 1650 gate dust radio t4T ice|gran_pitch=12 gran_size=29 clock=1/8|Leave room above a bass loop for a thin grain cloud in quarter-note triplets.
+
+[IDM Impact]
+Bit Collapse|105 29 1950 crack clank rust drop booth|fm_decay=.062 crush_rate=4350 amp_d=1485 amp_s=.045|Mark a hard edit with a broken digital attack falling onto a pitched sub.
+Air Pocket|83 12 890 wave reverse pipe lift well|gran_size=438 conv_mix=.28|Start a hollow reverse rush before the break. Let the rising fifth land in silence.
+Knife Switch|178 27 1820 crack hammer tear hit near|fm_env=.39 amp_r=89 amp_a=1.4 amp_d=1470 amp_s=.044|Play sparse low saw clicks. Rest after each switch so the attack stays exposed.
+Lens Crack|221 8 3910 crack prism bits flick ice|gran_size=127 gran_density=17 verb_damp=.45|Strike once and leave the high particles to fracture two octaves above the hit.
+Mesh Drum|85 56 1390 slam Membrane bounce r16 tile|res_pos=.23 res_decay=.95 clock=1/8D|Roll a pitched membrane against sixteenths. Stop before the next downbeat.
+Rail Drop|134 42 750 horn Plate sag dive void|res_decay=4.78 res_tune=-12 verb_pre=133|Start a low machine fall one bar early and let a steel plate sustain the landing.
+Short Wave|145 28 2310 thud mouth radio g16 booth|form_shift=-6 clock=1/8D|Interrupt the beat with a short radio syllable. Hold the repeat for digital cuts.
+Chip Shower|202 54 3150 wave shards wide h8T orbit|gran_size=41 gran_density=42 clock=1/8|Spread an electronic crash across the bar and let triplet flecks break away.
+Reset Spring|179 14 1510 mallet Tube smear drop loft|res_pos=.12 res_decay=1.26 amp_d=1165 amp_s=.043|Place a springy downward snap after a straight drum hit. Let the hollow tube ring.
+Out of Phase|138 21 1780 swell moth snake s8 well|gran_size=106 gran_chance=.42 clock=1/8T|Hold a soft hit into stepped feedback. Backwards clicks fill the spaces.
+Deep Scan|212 38 1090 rise floor tank lift nave|drone_attack=1.27 conv_mix=.29|Hold the upward scan until the low drone and tank reflection meet.
+Loose Panel|135 6 2400 thud Plate steel hit tile|res_decay=.94 res_damper=.88|Put a short metallic rattle after a low knock. Repeat it more softly on the upbeat.
+Static Bloom|199 25 3470 slam frost hiss p8D hall|fm_fine=-15 noise_hiss=.037 clock=1/4T|Leave a dark hit hanging. Dotted high accents rise out of the hiss.
+End of File|103 12 920 wave skip fuzz dive void|gran_div=1/32 gran_chance=.71 gran_pitch=-12|End a section on a low chord. Hold it through the pitch fall and broken cuts.

@@ -6,7 +6,7 @@
 //   sets   id=value;id=value   (plain values, applied over the preset)
 //   notes  at,len,note,vel;... (seconds, seconds, MIDI note, 0..1)
 //   moves  optional ninth field: at,cc,value;... (seconds, CC number or 128 for channel pressure, 0..1)
-// Output: interleaved stereo float32 at 48 kHz. Prints "ok <out> <render seconds>" per job.
+// Output: interleaved stereo float32 at 48 kHz. Prints "ok <out> <render seconds> <clip count>" per job.
 #include "PluginProcessor.h"
 #include "Presets.h"
 #include "dsp/Tables.h"
@@ -129,6 +129,7 @@ int main (int argc, char** argv)
             buf.clear();
             proc->processBlock (buf, none);
         }
+        proc->telemetry.clipCount.store (0);
         const double t0 = juce::Time::getMillisecondCounterHiRes();
         for (int pos = 0; pos < total; pos += kBlock)
         {
@@ -152,7 +153,7 @@ int main (int argc, char** argv)
         const double secs = (juce::Time::getMillisecondCounterHiRes() - t0) * 0.001;
         std::ofstream os (f[1], std::ios::binary);
         os.write (reinterpret_cast<const char*> (out.data()), (std::streamsize) (out.size() * sizeof (float)));
-        std::cout << "ok\t" << f[1] << "\t" << secs << "\n" << std::flush;
+        std::cout << "ok\t" << f[1] << "\t" << secs << "\t" << proc->telemetry.clipCount.load() << "\n" << std::flush;
         proc->setPlayHead (nullptr);
     }
     return 0;

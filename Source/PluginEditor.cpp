@@ -10,7 +10,7 @@ VesselEditor::VesselEditor (VesselProcessor& p)
 
     header = std::make_unique<Header> (proc);
     spine  = std::make_unique<Spine> (proc, registry);
-    for (int i = 0; i < 5; ++i) pages[(size_t) i] = buildStage (i, proc, registry);
+    for (int i = 0; i < (int) pages.size(); ++i) pages[(size_t) i] = buildStage (i, proc, registry);
     rail = std::make_unique<MasterRail> (proc, registry);
     mod  = std::make_unique<ModPanel> (proc, registry);
 
@@ -25,8 +25,8 @@ VesselEditor::VesselEditor (VesselProcessor& p)
     browser->onClose  = [this] { showBrowser (false); };
     browser->onLoaded = [this] { header->repaint(); };
     header->onBrowse   = [this] { showBrowser (! browser->isVisible()); };
-    header->onTorch    = [this] { setTorch (! proc.torchOn.load()); };
     header->onKeys     = [this] { setQwertyKeys (! qwertyEnabled); };
+    header->onDetail   = [this] { showBrowser (false); showStage (stage == 5 ? lastStage : 5); };
     header->onSettings = [this] { openSettingsMenu(); };
 
     heldKeyNotes.fill (-1);
@@ -34,8 +34,6 @@ VesselEditor::VesselEditor (VesselProcessor& p)
     header->setQwertyState (qwertyEnabled, qwertyOctave);
     setWantsKeyboardFocus (true);
 
-    canvas.addAndMakeVisible (torch);   // always on top of every page, the browser included
-    torch.setOn (proc.torchOn.load());
     canvas.addChildComponent (infoPopup);
     infoPopup.setEnabled (vessel::ui::loadHoverInfoPref());
 
@@ -72,8 +70,10 @@ VesselEditor::~VesselEditor()
 
 void VesselEditor::showStage (int s)
 {
-    stage = juce::jlimit (0, 4, s);
-    for (int i = 0; i < 5; ++i) pages[(size_t) i]->setVisible (i == stage);
+    stage = juce::jlimit (0, (int) pages.size() - 1, s);
+    if (stage != 5) lastStage = stage;
+    header->setDetailOpen (stage == 5);
+    for (int i = 0; i < (int) pages.size(); ++i) pages[(size_t) i]->setVisible (i == stage);
     spine->setSelected (stage);
 }
 
@@ -89,8 +89,6 @@ void VesselEditor::resized()
     mod->setBounds (200, 560, 800, kHeight - 560);
     rail->setBounds (1000, 60, kWidth - 1000, kHeight - 60);
     browser->setBounds (0, 60, kWidth, kHeight - 60);
-    torch.setBounds (0, 0, kWidth, kHeight);
-    torch.setClear (header->lightsArea().translated (header->getX(), header->getY()));
 }
 
 void VesselEditor::showBrowser (bool show)
@@ -110,13 +108,6 @@ void VesselEditor::routesCleared (int target)
     mod->showMessage (juce::String (vessel::spec (target).name) + " has no modulation now");
 }
 
-void VesselEditor::setTorch (bool on)
-{
-    proc.torchOn = on;
-    torch.setOn (on);
-    header->repaint();
-}
-
 void VesselEditor::setHoverInfoEnabled (bool on)
 {
     infoPopup.setEnabled (on);
@@ -130,11 +121,24 @@ void VesselEditor::openSettingsMenu()
 
     juce::PopupMenu m;
     m.setLookAndFeel (&laf);
+    // Parameter undo cannot restore a different program's labels, drawn
+    // curves or IR. Keep it within the currently edited A/B sound.
+    proc.flushUndoState();
+    const auto action = proc.undoManager.getUndoDescription();
+    const bool parameterEdit = ! action.startsWith ("Load Preset:") && ! action.startsWith ("Switch to ");
+    const bool a = proc.activeABSlot() == 0;
+    m.addSectionHeader ("Sound");
+    m.addItem (5, "Undo edit", proc.canUndo() && parameterEdit);
+    m.addItem (6, "Redo edit", proc.canRedo());
+    m.addSeparator();
+    m.addItem (7, "Compare A", true, a);
+    m.addItem (8, "Compare B", true, ! a);
+    m.addItem (9, a ? "Copy A to B" : "Copy B to A");
+    m.addSeparator();
     m.addSectionHeader ("Settings");
     m.addItem (1, "Hover Info Popups", true, infoPopup.isInfoEnabled());
     m.addSeparator();
     m.addItem (2, "Computer Keyboard Piano (KEYS)", true, qwertyEnabled);
-    m.addItem (3, "Lights Out Mode", true, proc.torchOn.load());
     m.addSeparator();
     m.addItem (4, "Reset Window Size");
 
@@ -146,8 +150,16 @@ void VesselEditor::openSettingsMenu()
         safe->header->setSettingsOpen (false);
         if (choice == 1)      safe->setHoverInfoEnabled (! safe->infoPopup.isInfoEnabled());
         else if (choice == 2) safe->setQwertyKeys (! safe->qwertyEnabled);
-        else if (choice == 3) safe->setTorch (! safe->proc.torchOn.load());
         else if (choice == 4) safe->setSize (kDefaultWidth, kDefaultHeight);
+        else if (choice == 5) safe->proc.undo();
+        else if (choice == 6) safe->proc.redo();
+        else if (choice == 7 || choice == 8) safe->proc.setActiveABSlot (choice - 7);
+        else if (choice == 9)
+        {
+            if (safe->proc.activeABSlot() == 0) safe->proc.copyAToB();
+            else safe->proc.copyBToA();
+        }
+        safe->header->repaint();
     });
 }
 
@@ -193,7 +205,7 @@ void VesselEditor::updateHoverInfo()
         return;
     }
 
-    // Walk down visible children under canvasPos, skipping overlay components (torch, infoPopup)
+    // Walk down visible children under canvasPos, skipping the hover overlay
     juce::Component* deepest = nullptr;
     juce::Component* cur = &canvas;
     juce::Point<int> pt = canvasPos;
@@ -203,7 +215,7 @@ void VesselEditor::updateHoverInfo()
         for (int i = cur->getNumChildComponents() - 1; i >= 0; --i)
         {
             auto* ch = cur->getChildComponent (i);
-            if (ch == nullptr || ! ch->isVisible() || ch == &torch || ch == &infoPopup)
+            if (ch == nullptr || ! ch->isVisible() || ch == &infoPopup)
                 continue;
             if (ch->getBounds().contains (pt))
             {

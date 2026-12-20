@@ -156,8 +156,6 @@ public:
     bool canRedo() const { return undoManager.canRedo(); }
     void clearUndoHistory() { undoManager.clearUndoHistory(); }
 
-    /** The torch UI (the panel in the dark, the mouse a flashlight): saved with the session, off by default. */
-    std::atomic<bool> torchOn { false };
 
     /** True when hosted as the Standalone desktop app (used to auto-enable QWERTY keyboard play). */
     bool isStandaloneApp() const noexcept { return wrapperType == wrapperType_Standalone; }
@@ -175,6 +173,8 @@ private:
         juce::String xyX { "TIMBRE" }, xyY { "SPACE" };
         std::array<std::array<float, vessel::kDrawPoints>, vessel::kNumLfos> drawTables {};
         juce::String presetName, presetAuthor, presetCategory, presetTags, presetDescription;
+        int program = 0;
+        juce::File impulse;
         bool presetFavorite = false;
         bool valid = false;
     };
@@ -183,7 +183,7 @@ private:
     {
         float bendRaw = 0.0f, bendS = 0.0f;
         float slideRaw = 0.0f, slideS = 0.0f;
-        float pressRaw = 0.0f, pressS = 0.0f;
+        double pressRaw = 0.0f, pressS = 0.0f;
     };
 
     struct VoiceExprState
@@ -192,15 +192,17 @@ private:
         int channel = 1;
         bool gateHeld = false;
         bool latched = false;
-        uint32_t age = 0;
-        float polyPressRaw = 0.0f, polyPressS = 0.0f;
-        float latchedBend = 0.0f, latchedSlide = 0.0f, latchedPress = 0.0f;
+        bool hasPolyPressure = false;
+        double polyPressRaw = 0.0f, polyPressS = 0.0f;
+        float latchedBend = 0.0f, latchedSlide = 0.0f;
+        double latchedPress = 0.0f;
     };
 
     void timerCallback() override;
     void refreshImpulseResponse (bool forceReload);
     void handleMidi (const juce::MidiMessage&);
-    void renderChunk (juce::AudioBuffer<float>& io, int start, int n, bool isBusTick, int busSpan);
+    void renderChunk (juce::AudioBuffer<float>& io, int start, int n, bool isBusTick, int busSpan,
+                      juce::MidiBufferIterator& expression, juce::MidiBufferIterator limit);
     void smoothControls (int n);
     void applyExpression();
     void applyMacros();
@@ -272,14 +274,17 @@ private:
     std::atomic<bool> snapPending { true };               // set by prepare / setStateInformation, consumed on audio thread
 
     // expression (audio thread): raw MIDI values and their smoothed versions (global + MPE + per-voice)
-    float mwRaw = 0, atRaw = 0, velRaw = 0, mwS = 0, atS = 0, velS = 0;
+    float mwRaw = 0, velRaw = 0, mwS = 0, velS = 0;
+    double atRaw = 0, atS = 0, activeMaxPressS = 0;
     float bendNormRaw = 0, bendNormS = 0;
-    float breathRaw = 0, breathS = 0, slideRaw = 0, slideS = 0, activeMaxPressS = 0, keyHoldAccum = 0;
+    float breathRaw = 0, breathS = 0, slideRaw = 0, slideS = 0, keyHoldAccum = 0;
     int mpeMasterChannel = 1;
     bool sustainHeld = false;
     bool polyPressSeen = false;
     std::array<MpeChannelState, 17> mpeCh {};
     std::array<VoiceExprState, vessel::dsp::VoiceManager::kVoices> voiceExpr {};
+    // Keep the channel and per-key pressure of notes covered by a mono lead.
+    std::array<VoiceExprState, 128> monoExpr {};
 
     double sr = 48000.0;
     std::atomic<double> srAtomic { 48000.0 };
@@ -328,7 +333,7 @@ private:
 
     // chunk scratch
     std::array<float, kChunk> bodyL {}, bodyR {}, subB {}, texL {}, texR {}, key {}, xL {}, xR {}, wetL {}, wetR {}, dryL {}, dryR {};
-    std::array<float, kChunk> zeros {};
+    juce::dsp::AudioBlock<float> voiceScratch;
 
     // transport
     double bpm = 120.0, ppqBlock = 0.0;
@@ -341,7 +346,7 @@ private:
     double loadedIrRate = 0.0;
     juce::File userIrFile;
     bool userIrDirty = false;
-    juce::CriticalSection irLock;
+    mutable juce::CriticalSection irLock;
     std::atomic<bool> convUpdating { false };
     std::atomic<bool> convAudioActive { false };
 

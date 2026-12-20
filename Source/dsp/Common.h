@@ -17,14 +17,14 @@ constexpr double kTwoPiD = 2.0 * kPiD;
 constexpr float  kPi     = std::numbers::pi_v<float>;
 constexpr float  kTwoPi  = 2.0f * kPi;
 
-/** Validated Padé/minimax fast 2^x (C++20 portable bit_cast, max rel error < 1.5e-5 -> < 0.03 cents / < 0.00015 dB). */
+/** Centre the polynomial at the nearest octave so the residual is at most half an octave. */
 inline float fastExp2 (float x) noexcept
 {
     x = std::clamp (x, -126.0f, 126.0f);
-    const float nf = std::floor (x);
+    const float nf = std::floor (x + 0.5f);
     const int n = (int) nf;
     const float f = x - nf;
-    const float p = 1.0f + f * (0.69314718f + f * (0.24022651f + f * (0.05550411f + f * (0.00961813f + f * 0.00133336f))));
+    const float p = 1.0f + f * (0.69314718f + f * (0.24022651f + f * (0.05550411f + f * (0.00961813f + f * (0.00133336f + f * (0.0001540353f + f * 0.0000152527f))))));
     const uint32_t bits = (uint32_t) (n + 127) << 23;
     return std::bit_cast<float> (bits) * p;
 }
@@ -51,7 +51,7 @@ inline float fastSin01Unit (float p) noexcept
     else if (t > 0.25f) t = 0.5f - t;
     const float x = kTwoPi * t;
     const float x2 = x * x;
-    return x * (1.0f + x2 * (-0.16666667f + x2 * (0.0083333315f + x2 * (-0.0001984090f + x2 * 2.752556e-6f))));
+    return x * (1.0f + x2 * (-0.16666667f + x2 * (0.00833333333f + x2 * (-0.0001984127f + x2 * (2.75573192e-6f - x2 * 2.50521084e-8f)))));
 }
 
 /** Validated minimax fast sin(2*pi*p) for any unit-cycle phase p (max error < 5e-7, 0 libm calls). */
@@ -110,6 +110,30 @@ inline double fastTanhLadder (double x) noexcept
 inline double tanhF1 (double u) noexcept
 {
     const double a = std::abs (u);
+    // Chebyshev fit to log(cosh(sqrt(t))) on [0, 1]. Factor out t for
+    // exact silence and avoid cancellation between log(2) and log1p.
+    if (a <= 1.0)
+    {
+        const double t = u * u;
+        // Estrin evaluation keeps the dependent chain short inside the
+        // magnetic feedback loop without reducing the polynomial order.
+        const double p1_0 = 0.49999999999997702 + t * -0.08333333333211608;
+        const double p1_1 = 0.022222222187661851 + t * -0.0067460311868260247;
+        const double p1_2 = 0.0021869434100787138 + t * -0.00073856904146753417;
+        const double p1_3 = 0.00025643862886681745 + t * -9.0577548430051803e-05;
+        const double p1_4 = 3.1932687956473925e-05 + t * -1.07135357601302e-05;
+        const double p1_5 = 3.0976287754518646e-06 + t * -6.4966401883534011e-07;
+        const double z2 = t * t;
+        const double p2_0 = p1_0 + z2 * p1_1;
+        const double p2_1 = p1_2 + z2 * p1_3;
+        const double p2_2 = p1_4 + z2 * p1_5;
+        const double z4 = z2 * z2;
+        const double p4_0 = p2_0 + z4 * p2_1;
+        const double p4_1 = p2_2 + z4 * 7.0248331342424667e-08;
+        const double z8 = z4 * z4;
+        const double p = p4_0 + z8 * p4_1;
+        return p * t;
+    }
     return a + std::log1p (std::exp (-2.0 * a)) - std::numbers::ln2_v<double>;
 }
 
@@ -121,17 +145,21 @@ inline double tanhF2 (double u) noexcept
     if (a <= 1.0)
     {
         const double u2 = u * u;
-        double p = -1.04082453322718038e-07;
-        p = p * u2 +  9.22822032465668182e-07;
-        p = p * u2 + -4.41034879411841829e-06;
-        p = p * u2 +  1.63542695112197308e-05;
-        p = p * u2 + -5.64092053448049974e-05;
-        p = p * u2 +  1.98666093502251526e-04;
-        p = p * u2 + -7.49524253350742622e-04;
-        p = p * u2 +  3.17459810216789854e-03;
-        p = p * u2 + -1.66666662536115034e-02;
-        p = p * u2 +  1.66666666651057810e-01;
-        p = p * u2 +  1.75717971591030797e-13;
+        // Estrin evaluation keeps the dependent chain short inside the
+        // magnetic feedback loop without reducing the polynomial order.
+        const double p1_0 = 1.75717971591030797e-13 + u2 * 1.66666666651057810e-01;
+        const double p1_1 = -1.66666662536115034e-02 + u2 * 3.17459810216789854e-03;
+        const double p1_2 = -7.49524253350742622e-04 + u2 * 1.98666093502251526e-04;
+        const double p1_3 = -5.64092053448049974e-05 + u2 * 1.63542695112197308e-05;
+        const double p1_4 = -4.41034879411841829e-06 + u2 * 9.22822032465668182e-07;
+        const double z2 = u2 * u2;
+        const double p2_0 = p1_0 + z2 * p1_1;
+        const double p2_1 = p1_2 + z2 * p1_3;
+        const double p2_2 = p1_4 + z2 * -1.04082453322718038e-07;
+        const double z4 = z2 * z2;
+        const double p4_0 = p2_0 + z4 * p2_1;
+        const double z8 = z4 * z4;
+        const double p = p4_0 + z8 * p2_2;
         return p * u;
     }
     const double z = std::exp (-2.0 * a);
@@ -173,6 +201,15 @@ inline float fastTan (float x) noexcept
     const float x2 = x * x;
     return x * (945.0f + x2 * (-105.0f + x2)) / (945.0f + x2 * (-420.0f + 15.0f * x2));
 }
+
+// C2 transition at both endpoints, also used for note handoffs.
+inline float smootherStep (float x) noexcept
+{
+    x = clamp01 (x);
+    return x * x * x * (10.0f + x * (6.0f * x - 15.0f));
+}
+
+inline double pitchHz (double note) noexcept { return 440.0 * std::exp2 ((note - 69.0) / 12.0); }
 
 /** Sample-accurate linear ramp between per-chunk control values.
     The engine computes controls once per 64-sample chunk; every gain, mix and level that touches the signal
@@ -219,7 +256,13 @@ struct Rng
 struct OnePole
 {
     float a = 0.0f, z = 0.0f;
-    void setCutoff (float hz, float sr) noexcept { a = std::exp (-kTwoPi * std::min (hz, 0.49f * sr) / sr); }
+    void setCutoff (float hz, float sr) noexcept
+    {
+        // Solve the digital magnitude at the requested -3 dB point. A matched
+        // analogue pole drifts sharp in the upper octaves.
+        const double s = std::sin (kPiD * std::clamp ((double) hz / std::max (1.0, (double) sr), 0.0, 0.49));
+        a = (float) (1.0 / (1.0 + 2.0 * s * (s + std::sqrt (1.0 + s * s))));
+    }
     void setTime (float ms, float sr) noexcept    { a = ms <= 0.0f ? 0.0f : std::exp (-1.0f / (0.001f * ms * sr)); }
     float process (float x) noexcept { z = flushDenormal (x + a * (z - x)); return z; }
     void reset (float v = 0.0f) noexcept { z = v; }
@@ -282,18 +325,18 @@ struct Svf
 
     void setup (double hz, double q, double sr) noexcept
     {
-        const double safeSr = std::max (sr, 1.0);
-        hz = std::clamp (hz, 10.0, 0.485 * safeSr);
+        const double safeSr = std::max (sr, 32.0);
+        hz = std::clamp (std::max (10.0, hz), 10.0, 0.485 * safeSr);
         g  = std::tan (kPiD * hz / safeSr);
-        k  = 1.0 / std::max (0.05, q);
+        k  = 1.0 / std::min (1000.0, std::max (0.05, q));
         a1 = 1.0 / (1.0 + g * (g + k));
         a2 = g * a1;
         a3 = g * a2;
     }
     void setupWithG (double gIn, double q) noexcept
     {
-        g  = std::clamp (gIn, 1.0e-7, 25.0);
-        k  = 1.0 / std::max (0.05, q);
+        g  = std::min (25.0, std::max (1.0e-7, gIn));
+        k  = 1.0 / std::min (1000.0, std::max (0.05, q));
         a1 = 1.0 / (1.0 + g * (g + k));
         a2 = g * a1;
         a3 = g * a2;
@@ -652,13 +695,14 @@ struct Stereo
 };
 
 //==============================================================================
-/** Fast stereo 4x Type-I linear-phase Kaiser FIR oversampler with mirrored circular ring buffers.
+/** Fast stereo 4x or 8x Type-I linear-phase Kaiser FIR oversampler with mirrored circular ring buffers.
     Zero per-sample array shifting (O(1) ring advance + contiguous SIMD-friendly dot products), zero audio-thread
     allocations.
     - Stage 1 (1x <-> 2x): N=95, fc=0.221, beta=9.0 -> 0.00 dB @18 kHz, -74 dB @24.03 kHz, -100 dB @26 kHz (47 base samples)
     - Stage 2 (2x <-> 4x): N=27, fc=0.250, beta=9.5 -> -95.6 dB @72 kHz (6.5 base samples)
-    Total up+down linear-phase latency = exactly 53.5 base-rate samples (so + 1 ADAA2 sample + 1 pad = 54.000 exact). */
-class LinearPhase4xOs
+    The optional 4x <-> 8x stage reuses stage 2 coefficients and adds 3.25 samples.
+    Round trip + ADAA2 and one padding tick is exactly 54 or 57 base-rate samples. */
+class LinearPhaseOs
 {
 public:
     static constexpr int kN1 = 95, kM1 = (kN1 - 1) / 2, kPad1 = 96, kHalf1 = 48;
@@ -668,14 +712,16 @@ public:
 
     static constexpr float kBaseLatency = (float) kM1 + 0.5f * (float) kM2;   // 47.0 + 6.5 = 53.5 samples
 
-    void prepare (int maxBaseBlock)
+    void prepare (int maxBaseBlock, bool use8x = false)
     {
+        eight = use8x;
         designKaiser (kN1, 0.221, 9.0, h1, h1Even, h1Odd, kPad1, kHalf1);
         designKaiser (kN2, 0.250, 9.5, h2, h2Even, h2Odd, kPad2, kHalf2);
         const int sz2 = std::max (1, maxBaseBlock) * 2;
         const int sz4 = std::max (1, maxBaseBlock) * 4;
         buf2L.assign ((size_t) sz2, 0.0f); buf2R.assign ((size_t) sz2, 0.0f);
         buf4L.assign ((size_t) sz4, 0.0f); buf4R.assign ((size_t) sz4, 0.0f);
+        buf8L.assign (eight ? (size_t) sz4 * 2 : 0, 0.0f); buf8R.assign (buf8L.size(), 0.0f);
         reset();
     }
 
@@ -687,26 +733,38 @@ public:
             std::fill (std::begin (dn1[c]), std::end (dn1[c]), 0.0f);
             std::fill (std::begin (up2[c]), std::end (up2[c]), 0.0f);
             std::fill (std::begin (dn2[c]), std::end (dn2[c]), 0.0f);
-            wUp1[c] = wDn1[c] = wUp2[c] = wDn2[c] = 0;
+            std::fill (std::begin (up3[c]), std::end (up3[c]), 0.0f);
+            std::fill (std::begin (dn3[c]), std::end (dn3[c]), 0.0f);
+            wUp1[c] = wDn1[c] = wUp2[c] = wDn2[c] = wUp3[c] = wDn3[c] = 0;
         }
     }
 
-    float* upL() noexcept { return buf4L.data(); }
-    float* upR() noexcept { return buf4R.data(); }
-    float getLatencyInSamples() const noexcept { return kBaseLatency; }
+    float* upL() noexcept { return eight ? buf8L.data() : buf4L.data(); }
+    float* upR() noexcept { return eight ? buf8R.data() : buf4R.data(); }
+    float getLatencyInSamples() const noexcept { return kBaseLatency + (eight ? 0.25f * kM2 : 0.0f); }
 
-    /** Upsample n base-rate samples from (inL, inR) into (upL(), upR()) of length 4*n. */
+    /** Upsample n base-rate samples from (inL, inR) into (upL(), upR()) of length (4 or 8)*n. */
     void processUp (const float* inL, const float* inR, int n) noexcept
     {
         upStage<kRing1, kMask1, kHalf1> (inL, buf2L.data(), n, up1[0], wUp1[0], h1Even, h1Odd);
         upStage<kRing1, kMask1, kHalf1> (inR, buf2R.data(), n, up1[1], wUp1[1], h1Even, h1Odd);
         upStage<kRing2, kMask2, kHalf2> (buf2L.data(), buf4L.data(), n * 2, up2[0], wUp2[0], h2Even, h2Odd);
         upStage<kRing2, kMask2, kHalf2> (buf2R.data(), buf4R.data(), n * 2, up2[1], wUp2[1], h2Even, h2Odd);
+        if (eight)
+        {
+            upStage<kRing2, kMask2, kHalf2> (buf4L.data(), buf8L.data(), n * 4, up3[0], wUp3[0], h2Even, h2Odd);
+            upStage<kRing2, kMask2, kHalf2> (buf4R.data(), buf8R.data(), n * 4, up3[1], wUp3[1], h2Even, h2Odd);
+        }
     }
 
-    /** Downsample 4*n samples from (upL(), upR()) into (outL, outR) of length n. */
+    /** Downsample (4 or 8)*n samples from (upL(), upR()) into (outL, outR) of length n. */
     void processDown (float* outL, float* outR, int n) noexcept
     {
+        if (eight)
+        {
+            dnStage<kRing2, kMask2, kPad2> (buf8L.data(), buf4L.data(), n * 4, dn3[0], wDn3[0], h2);
+            dnStage<kRing2, kMask2, kPad2> (buf8R.data(), buf4R.data(), n * 4, dn3[1], wDn3[1], h2);
+        }
         dnStage<kRing2, kMask2, kPad2> (buf4L.data(), buf2L.data(), n * 2, dn2[0], wDn2[0], h2);
         dnStage<kRing2, kMask2, kPad2> (buf4R.data(), buf2R.data(), n * 2, dn2[1], wDn2[1], h2);
         dnStage<kRing1, kMask1, kPad1> (buf2L.data(), outL, n, dn1[0], wDn1[0], h1);
@@ -824,6 +882,9 @@ private:
     alignas (32) float up1[2][2 * kRing1] {}, dn1[2][2 * kRing1] {};
     alignas (32) float up2[2][2 * kRing2] {}, dn2[2][2 * kRing2] {};
     int wUp1[2] {}, wDn1[2] {}, wUp2[2] {}, wDn2[2] {};
-    std::vector<float> buf2L, buf2R, buf4L, buf4R;
+    alignas (32) float up3[2][2 * kRing2] {}, dn3[2][2 * kRing2] {};
+    int wUp3[2] {}, wDn3[2] {};
+    bool eight = false;
+    std::vector<float> buf2L, buf2R, buf4L, buf4R, buf8L, buf8R;
 };
 } // namespace vessel::dsp

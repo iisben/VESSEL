@@ -213,11 +213,11 @@ void main()
     // 2. Reactive transparency envelope driven by key press, long press, chord mass & poly touch
     float pressAct = clamp (pulse * 0.95, 0.0, 1.0);
     float holdAct  = clamp (hold * (0.85 + 0.25 * voices), 0.0, 1.0);
-    float touchAct = clamp (polyTouch, 0.0, 1.0);
-    float activity = clamp (max (pressAct * 0.72, holdAct * 0.86) + touchAct * 0.36 + energy * 0.18, 0.0, 1.0);
+    float touchAct = 0.45 * clamp (polyTouch, 0.0, 1.0);
+    float activity = clamp (max (pressAct * 0.72, holdAct * 0.74) + touchAct * 0.36 + energy * 0.18, 0.0, 1.0);
 
-    // Subtle transparent reveal: faint phantom obsidian when idle (~0.04), smoothly rises to 0.26..0.54 when played
-    float reveal = clamp (0.04 + 0.36 * smoothstep (0.0, 1.0, activity) + 0.14 * touchAct, 0.0, 0.54);
+    // Subtle transparent reveal: faint phantom obsidian when idle (~0.04), smoothly rises to at most 0.40 when played
+    float reveal = clamp (0.04 + 0.30 * smoothstep (0.0, 1.0, activity) + 0.14 * touchAct, 0.0, 0.40);
 
     // 3. Tilted macro 3D perspective projection for obsidian ferrofluid
     float depth = mix (0.88, 2.75, pow (uv.y, 1.42));
@@ -293,7 +293,7 @@ void main()
     // 5. Layer 2: Fine crystalline geometric bright violet / electric-indigo plexus overlay
     // Drifts in subtle parallax above the ferrofluid; sparks along the key-press shockwave,
     // widens on holds/chords, and shimmers crisply with jewel-like star-flares under poly touch.
-    float plexusVis = clamp (0.015 + 0.18 * pressAct + 0.20 * holdAct + 0.34 * touchAct + 0.12 * voices, 0.0, 0.50);
+    float plexusVis = clamp (0.015 + 0.18 * pressAct + 0.20 * holdAct + 0.34 * touchAct + 0.12 * voices, 0.0, 0.35);
     vec2 plxUv = (uv - vec2 (0.5)) * vec2 (aspect, 1.0);
     vec2 plxP = plxUv * 5.8 + vec2 (time * 0.055, -time * 0.038) + (warp - 0.5) * 0.35;
     vec3 plx = plexusLayer (plxP, time * 0.44, clamp (touchAct + 0.45 * holdAct + 0.35 * pressAct, 0.0, 1.0));
@@ -420,7 +420,7 @@ void Backdrop::renderOpenGL()
     if (pulseS < 1.0e-4f) pulseS = 0.0f;
     pulseAgeS = std::min (8.0f, pulseAgeS + dt);
 
-    const float flowSpeed = 0.45f + 0.95f * holdS + 1.55f * polyTouchS + 0.65f * pulseS + 0.55f * energyS;
+    const float flowSpeed = 0.45f + 0.95f * holdS + 0.65f * polyTouchS + 0.65f * pulseS + 0.55f * energyS;
     animTime += (double) dt * (double) flowSpeed;
 
     glDisable (GL_DEPTH_TEST);

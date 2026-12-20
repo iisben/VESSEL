@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(VESSEL VERSION 2.0.5 LANGUAGES C CXX)
+project(VESSEL VERSION 2.1.4 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -67,7 +67,6 @@ target_sources(Vessel PRIVATE
   Source/ui/Reliquary.cpp
   Source/ui/Controls.cpp
   Source/ui/Backdrop.cpp
-  Source/ui/Torch.cpp
   Source/ui/Panels.cpp
   Source/ui/Routing.cpp
   Source/ui/InfoCatalog.cpp)
@@ -111,6 +110,7 @@ endif()
 foreach(fmt VST3 AU Standalone)
   if(TARGET Vessel_${fmt})
     juce_add_bundle_resources_directory(Vessel_${fmt} Wavetables)
+    juce_add_bundle_resources_directory(Vessel_${fmt} Notices)
   endif()
 endforeach()
 
@@ -119,11 +119,14 @@ if(WIN32 OR (UNIX AND NOT APPLE))
   if(TARGET Vessel_VST3)
     add_custom_command(TARGET Vessel_VST3 POST_BUILD
       COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/Wavetables" "$<TARGET_FILE_DIR:Vessel_VST3>/../Resources/Wavetables"
+      COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/Notices" "$<TARGET_FILE_DIR:Vessel_VST3>/../Resources/Notices"
       VERBATIM)
   endif()
   if(TARGET Vessel_Standalone)
+    # The cross-platform release archives carry this resource directory with the executable.
     add_custom_command(TARGET Vessel_Standalone POST_BUILD
       COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/Wavetables" "$<TARGET_FILE_DIR:Vessel_Standalone>/Wavetables"
+      COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/Notices" "$<TARGET_FILE_DIR:Vessel_Standalone>/Wavetables/Notices"
       VERBATIM)
   endif()
 endif()

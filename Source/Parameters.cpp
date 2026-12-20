@@ -41,7 +41,7 @@ int pidForId (const juce::String& id) noexcept
 
 Stage stageOf (int pid) noexcept
 {
-    if (pid >= v2_out_cut && pid <= v2_out_res) return Stage::Pressure;
+    if (pid == v2_peak_guard || (pid >= v2_out_cut && pid <= v2_out_res)) return Stage::Pressure;
     if (pid >= v2_bbd_mode && pid <= v2_bbd_mix) return Stage::Space;
     if (pid >= v2_disp_stages && pid <= v2_disp_pinch) return Stage::Shape;
     if (pid >= v2_rail_sag && pid <= v2_rail_time) return Stage::Voice;
@@ -50,7 +50,7 @@ Stage stageOf (int pid) noexcept
     if (pid >= v2_tex_mode && pid <= v2_tex_drive) return Stage::Source;
     if (pid >= v2_organic_amt && pid <= v2_organic_mono) return Stage::Voice;
     if (isResonatorParam (pid)) return Stage::Shape;   // appended after the mod block, but lives in SHAPE
-    if (pid == wt_table || isFmParam (pid)) return Stage::Source;
+    if (pid == sub_tone || pid == wt_table || isFmParam (pid)) return Stage::Source;
     if (pid >= lfo1_shape) return Stage::Mod;   // LFOs and the expression routing
     if (pid >= ott_on)     return Stage::Pressure;
     if (pid >= z_on)       return Stage::Space;
@@ -115,6 +115,7 @@ const std::vector<int>& modDestinations()
         for (int i = v2_out_cut; i <= v2_out_res; ++i)
             if (kSpecs[i].type == PType::Float)
                 v.push_back (i);
+        v.push_back (sub_tone);
         return v;
     }();
     return list;

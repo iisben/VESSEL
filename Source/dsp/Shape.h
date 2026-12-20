@@ -34,7 +34,7 @@ public:
         if (isCtrlTick)
         {
             env.setTimes (p.attackMs, p.releaseMs, sr);
-            cutR.to (fastLog2 (std::max (20.0f, p.cutoff)), ctrlSpan); depthR.to (p.depth, ctrlSpan);
+            cutR.to (std::log2 (std::max (20.0f, p.cutoff)), ctrlSpan); depthR.to (p.depth, ctrlSpan);
             resR.to (clamp01 (p.res), ctrlSpan); mixR.to (p.mix, ctrlSpan);
         }
 
@@ -48,7 +48,7 @@ public:
             if ((sampleCount++ & (kHop - 1)) == 0u)
             {   // the envelope is averaged over the hop and the coefficients glide across the next one, so neither its
                 // ripple nor the update steps fold back as inharmonic sidebands
-                const double fc = (double) fastExp2 (lc + dp * 7.0f * (primed ? envAcc * (1.0f / (float) kHop) : envN));
+                const double fc = std::exp2 ((double) lc + (double) dp * 7.0f * (primed ? envAcc * (1.0f / (float) kHop) : envN));
                 envAcc = 0.0f;
                 // Calibrated to match linear SVF Q = 0.6 + 9*res for existing presets (res <= 0.35),
                 // smoothly pushing above k = 2.0 into asymmetric dual-diode scream at high resonance.
@@ -187,7 +187,7 @@ private:
         static constexpr float gainsDb[4] { 0.0f, -4.0f, -9.0f, -14.0f };
 
         const int a = std::min (3, (int) vowel);
-        const float t = vowel - (float) a;
+        const float t = smootherStep (vowel - (float) a);
         const float shift = semis (shiftSt);
         const float q = 3.0f + res * 17.0f;
         for (int k = 0; k < 4; ++k)
@@ -195,7 +195,7 @@ private:
             const float fv = lerp (vowels[a][k], vowels[a + 1][k], t);
             const float fc = lerp (fv, cello[k], body) * shift;
             const float qk = q * std::sqrt (fc / 1000.0f) * 0.8f + 1.0f;
-            f[0][k].setup (fc, qk, sr); f[1][k].setup (fc, qk, sr);
+            f[0][k].setup (fc, qk, sr); f[1][k].setupWithG (f[0][k].g, qk);
             gains[k] = dbToGain (gainsDb[k]) * (float) f[0][k].k;   // k·bp = unity-peak bandpass
         }
         makeup = 1.6f + res * 1.2f;

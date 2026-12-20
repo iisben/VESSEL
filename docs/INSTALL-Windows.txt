@@ -25,6 +25,6 @@ MIDI Learn and window settings are saved in:
 
 Notes
 -----
-- The 100 factory presets are built in.
+- The 250 factory presets are built in.
 - The build is not code-signed, so SmartScreen may warn the first time.
   Choose "More info", then "Run anyway".

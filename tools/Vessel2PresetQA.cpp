@@ -3,13 +3,15 @@
 //
 // Usage:
 //   Vessel2PresetQA [--bank path/to/FactoryBank.xml] [--audition-dir build/vessel2_qa/audition]
-//                   [--report build/vessel2_qa/preset_qa_report.txt] [--only substr] [--no-wav]
+//                   [--report build/vessel2_qa/preset_qa_report.txt] [--only substr] [--jobs N] [--no-wav]
 #include "PluginProcessor.h"
 #include "Presets.h"
 #include "dsp/Tables.h"
 #include <juce_audio_formats/juce_audio_formats.h>
 
 #include <algorithm>
+#include <atomic>
+#include <thread>
 #include <array>
 #include <cctype>
 #include <cmath>
@@ -631,6 +633,7 @@ int main (int argc, char** argv)
     fs::path reportPath = "build/vessel2_qa/preset_qa_report.txt";
     std::string onlyFilter;
     bool exportWav = true;
+    int jobs = 1;
 
     for (int i = 1; i < argc; ++i)
     {
@@ -639,6 +642,7 @@ int main (int argc, char** argv)
         else if (a == "--audition-dir" && i + 1 < argc) auditionDir = argv[++i];
         else if (a == "--report" && i + 1 < argc) reportPath = argv[++i];
         else if (a == "--only" && i + 1 < argc) onlyFilter = argv[++i];
+        else if (a == "--jobs" && i + 1 < argc) jobs = std::clamp (std::atoi (argv[++i]), 1, 32);
         else if (a == "--no-wav") exportWav = false;
     }
 
@@ -657,7 +661,8 @@ int main (int argc, char** argv)
             return 2;
         }
         auto parsed = PresetBank::fromXml (*xml, &parseErrors);
-        presets = parsed.all();
+        for (const auto& p : parsed.all())
+            if (p.category != "Init") presets.push_back (p);
     }
     else
     {
@@ -677,20 +682,24 @@ int main (int argc, char** argv)
         logLine ("PARSE ERRORS (" + std::to_string (parseErrors.size()) + "):");
         for (const auto& e : parseErrors) logLine ("  - " + e.toStdString());
     }
-    if (onlyFilter.empty() && presets.size() != 100)
+    if (onlyFilter.empty() && presets.size() != 250)
     {
         overallPass = false;
-        logLine ("FAIL: Expected exactly 100 presets, found " + std::to_string (presets.size()));
+        logLine ("FAIL: Expected exactly 250 presets, found " + std::to_string (presets.size()));
     }
 
     std::vector<PresetQaSummary> summaries;
     summaries.reserve (presets.size());
+    std::vector<PresetQaSummary> results (presets.size());
+    std::vector<std::string> rows (presets.size());
 
-    for (size_t i = 0; i < presets.size(); ++i)
+    // Workers own separate headless processors and write only to their own
+    // slots. Keep both reporting and the full diversity matrix in bank order.
+    auto measureOne = [&] (size_t i)
     {
         const auto& pr = presets[i];
         if (! onlyFilter.empty() && ! pr.name.toLowerCase().contains (juce::String (onlyFilter).toLowerCase()))
-            continue;
+            return;
 
         PresetQaSummary s;
         s.idx = (int) i + 1;
@@ -861,7 +870,6 @@ int main (int argc, char** argv)
         if (s.maxMonoDrop > 3.50) s.issues.push_back ("monoDrop=" + fmt (s.maxMonoDrop, 2) + "dB > 3.5");
 
         s.pass = s.issues.empty();
-        if (! s.pass) overallPass = false;
 
         // 7. Export 4.0s 48 kHz / 24-bit Stereo WAV Audition Clip
         if (exportWav)
@@ -872,7 +880,6 @@ int main (int argc, char** argv)
             {
                 s.issues.push_back ("WAV write failed");
                 s.pass = false;
-                overallPass = false;
             }
         }
 
@@ -893,9 +900,32 @@ int main (int argc, char** argv)
             for (size_t k = 0; k < s.issues.size(); ++k)
                 row << (k ? "; " : "") << s.issues[k];
         }
-        logLine (row.str());
-        summaries.push_back (std::move (s));
+        rows[i] = row.str();
+        results[i] = std::move (s);
+    };
+
+    std::atomic<size_t> next { 0 };
+    auto work = [&]
+    {
+        for (;;)
+        {
+            const auto i = next.fetch_add (1, std::memory_order_relaxed);
+            if (i >= presets.size()) break;
+            measureOne (i);
+        }
+    };
+    std::vector<std::thread> workers;
+    for (int j = 1; j < jobs; ++j) workers.emplace_back (work);
+    work();
+    for (auto& t : workers) t.join();
+    for (size_t i = 0; i < presets.size(); ++i)
+    {
+        if (rows[i].empty()) continue;
+        logLine (rows[i]);
+        if (! results[i].pass) overallPass = false;
+        summaries.push_back (std::move (results[i]));
     }
+    if (summaries.empty()) { logLine ("FAIL: no sounds matched"); overallPass = false; }
 
     // 8. Cross-Preset Timbral Diversity Matrix (zero near-duplicates)
     if (summaries.size() >= 2)

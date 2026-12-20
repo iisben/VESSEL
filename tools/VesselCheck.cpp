@@ -186,7 +186,7 @@ std::vector<Note> phraseFor (const juce::String& category, float vel)
     if (role == "Lead")
         return { { 0.0, 0.8, 72, vel }, { 0.9, 0.4, 75, vel }, { 1.4, 1.2, 79, vel }, { 2.8, 0.4, 77, vel },
                  { 3.3, 0.4, 75, vel }, { 3.8, 2.2, 72, vel } };
-    if (role == "Keys" || role == "Pluck")
+    if (role == "Keys" || role == "Pluck" || role == "Pulse")
         return { { 0.0, 0.5, 60, vel }, { 0.0, 0.5, 63, vel }, { 0.0, 0.5, 67, vel }, { 0.75, 0.3, 70, vel },
                  { 1.25, 0.5, 58, vel }, { 1.25, 0.5, 62, vel }, { 1.25, 0.5, 65, vel }, { 2.0, 0.3, 74, vel },
                  { 2.5, 0.5, 56, vel }, { 2.5, 0.5, 60, vel }, { 2.5, 0.5, 63, vel }, { 3.25, 0.3, 67, vel },
@@ -240,7 +240,8 @@ std::unique_ptr<VesselProcessor> fresh (const FactoryPreset& preset, float outGa
     if (macros != nullptr)
         for (int m = 0; m < kNumMacros; ++m) p->param (macroPid (m))->setValueNotifyingHost (macros[m]);
     p->prepareToPlay (kSr, kBlock);   // smoothers and bypass fades start at the preset's values
-    juce::Thread::sleep (180);        // the convolution engine loads its IR on a background thread
+    p->setQaDeterministicSeed (0x5EED2027u);
+    if (p->param (conv_on)->getValue() > 0.5f) juce::Thread::sleep (180);
     return p;
 }
 
@@ -375,7 +376,6 @@ void snapshots (const juce::File& outDir)
     std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());
     auto* ve = dynamic_cast<VesselEditor*> (ed.get());
     auto shot = [&] (const juce::String& name) { savePng (ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f), outDir.getChildFile (name + ".png")); };
-    ve->setTorch (false);   // every page shot fully lit; the torch has its own shots below
     for (int s = 0; s < 5; ++s) { ve->showStage (s); shot ("stage" + juce::String (s)); }
 
     // SOURCE with an imported table playing and the FM operator on
@@ -416,27 +416,9 @@ void snapshots (const juce::File& outDir)
     shot ("browser");
     ve->showBrowser (false);
 
-    // the torch: the panel in the dark, the beam low on the SHAPE stage and then far up on the header and SOURCE
+    ve->showStage (5);
+    shot ("detail");
     ve->showStage (2);
-    ve->setTorch (true);
-    ve->aimTorch (juce::Point<float> { 600.0f, 470.0f });
-    shot ("torch");
-    ve->aimTorch (juce::Point<float> { 330.0f, 150.0f });
-    shot ("torch_far");
-    {   // the cost of a moving beam: each frame repaints the union of the old and new beam areas
-        const int n = 40;
-        const double t0 = juce::Time::getMillisecondCounterHiRes();
-        for (int i = 0; i < n; ++i)
-        {
-            const juce::Point<float> p { 300.0f + 15.0f * (float) i, 300.0f + 4.0f * (float) i };
-            ve->aimTorch (p);
-            const auto r = juce::Rectangle<float> (p.x - 300.0f, p.y - 250.0f, 600.0f, 500.0f).getIntersection (ed->getLocalBounds().toFloat()).toNearestInt();
-            (void) ed->createComponentSnapshot (r, true, 1.0f);
-        }
-        std::cout << "torch: software repaint of a moving beam area " << juce::String ((juce::Time::getMillisecondCounterHiRes() - t0) / n, 2) << " ms per frame" << std::endl;
-    }
-    ve->aimTorch (std::nullopt);
-    ve->setTorch (false);
 
     // the largest category
     const auto& all = PresetBank::factory().all();

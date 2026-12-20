@@ -5,6 +5,48 @@
 namespace vessel::dsp
 {
 //==============================================================================
+/** A moving delay tap without a pitch sweep. Both heads stay stationary
+    through the fade. Continuous automation coalesces at fade boundaries. */
+struct DelayTransition
+{
+    float from = 1, to = 1, target = 1;
+    int pos = 0, length = 1;
+    bool primed = false;
+
+    void prepare (float rate) noexcept
+    {
+        length = std::max (2, (int) std::lround (0.022 * rate));
+        primed = false;
+    }
+    void set (float samples) noexcept
+    {
+        target = samples;
+        if (! primed)
+        {
+            from = to = samples;
+            pos = length;
+            primed = true;
+        }
+    }
+    float advance() noexcept
+    {
+        if (pos >= length)
+        {
+            if (std::abs (target - to) < 0.001f) return 1.0f;
+            from = to;
+            to = target;
+            pos = 0;
+        }
+        return smootherStep ((float) ++pos / (float) length);
+    }
+    float read (const DelayLine& d, float blend) const noexcept
+    {
+        auto tap = [&d] (float t) { return t >= 2.0f ? d.readHermite (t) : d.readLinear (t); };
+        if (blend >= 1.0f) return tap (to);
+        return lerp (tap (from), tap (to), blend);
+    }
+};
+
 /** (18) Z-axis micro-delay. Negative depth pushes the source back (precedence pre-delay, a cluster of
     0.4–15 ms micro reflections, air absorption, level drop). Positive depth pulls it forward (presence shelf,
     reflections suppressed, a little level). */
@@ -24,8 +66,9 @@ public:
     void process (float* l, float* r, int n, bool on, float depth)
     {
         depthS.set (on ? depth : 0.0f);
-        if (! on && std::abs (depthS.cur) < 1.0e-4f)
+        if (depthS.target == 0.0f && std::abs (depthS.cur) < 1.0e-5f)
         {
+            depthS.snap (0.0f);
             for (int i = 0; i < n; ++i) { dl[0].push (l[i]); dl[1].push (r[i]); }
             return;
         }
@@ -56,7 +99,9 @@ public:
                 float refl = 0.0f;
                 for (int k = 0; k < 6; ++k) refl += dl[c].readLinear (pre + tapsMs[c][k] * 0.001f * sr * (1.0f + b)) * tapG[k];
                 x = x * (1.0f - 0.45f * b) + refl * b * 0.75f;
-                x = absorb[c].lowpass (x);
+                // Start with the direct sound at the centre. Bring air loss
+                // in gradually on the way back, without a filter step at zero.
+                x = lerp (x, absorb[c].lowpass (x), std::min (1.0f, 5.0f * b));
                 presence[c].tick (x);
                 x += (float) presence[c].hp * (presG - 1.0f) * fr;
                 *io[c] = x * (1.0f + 0.2f * fr);
@@ -202,12 +247,13 @@ public:
             lfoC[i] = std::cos (kTwoPi * (float) i / (float) kLines);
             lfoS[i] = std::sin (kTwoPi * (float) i / (float) kLines);
         }
-        // Right diffuser uses kDiff[i] * scale * sz * 1.07 (up to 2.73x): allocate 3.1x + 128 so >= 96 kHz never wraps
-        for (int i = 0; i < 4; ++i) { diff[0][i].prepare ((int) (kDiff[i] * scale * 3.1f) + 128); diff[1][i].prepare ((int) (kDiff[i] * scale * 3.1f) + 128); }
+        for (int c = 0; c < 2; ++c)
+            for (int k = 0; k < kDiffusers; ++k)
+                diff[c][k].prepare ((int) (kDiff[c][k] * scale * 2.6f) + 16);
         pre[0].prepare ((int) (sr * 0.55f)); pre[1].prepare ((int) (sr * 0.55f));
         inHp[0].reset(); inHp[1].reset();
         sizeS.prepare (sr, 300.0f); sizeS.snap (0.7f);
-        preS.prepare (sr, 60.0f); preS.snap (std::max (1.0f, 30.0f * 0.001f * sr));
+        preS.prepare (sr);
         mixS.prepare (sr, 30.0f); mixS.snap (0.0f);
         cleared = false;
         ctrlPrimed = false;
@@ -234,8 +280,8 @@ public:
             return;
         }
         const float preTarget = std::clamp (p.preMs * 0.001f * sr, 1.0f, sr * 0.5f);
-        if (cleared) preS.snap (preTarget);
-        else         preS.set (preTarget);
+        if (cleared) preS.primed = false;
+        preS.set (preTarget);
         cleared = false;
 
         sizeS.set (0.25f + 2.3f * p.size * p.size);
@@ -298,22 +344,29 @@ public:
         {
             const float sz = sizeS.next();
             const float m = mixS.next();
-            const float preD = preS.next();
-
+            const float blend = preS.advance();
             pre[0].push (l[i]); pre[1].push (r[i]);
-            float in[2] { inHp[0].highpass (pre[0].readLinear (preD)), inHp[1].highpass (pre[1].readLinear (preD)) };
+            float in[2] { inHp[0].highpass (preS.read (pre[0], blend)), inHp[1].highpass (preS.read (pre[1], blend)) };
 
-            // input diffusion: 4 allpasses per side
-            for (int c = 0; c < 2; ++c)
-                for (int k = 0; k < 4; ++k)
+            // Unequal delays disperse the attack. Orthogonal rotations share
+            // energy between the paths without a gain boost or a mono null.
+            for (int k = 0; k < kDiffusers; ++k)
+            {
+                for (int c = 0; c < 2; ++c)
                 {
                     auto& d = diff[c][k];
-                    const float dlen = kDiff[k] * scale * sz * (c ? 1.07f : 1.0f);
-                    const float v = d.readLinear (dlen);
-                    const float w = in[c] + 0.62f * v;
+                    const float v = d.readHermite (kDiff[c][k] * scale * sz);
+                    const float w = in[c] + kGain[k] * v;
                     d.push (w);
-                    in[c] = v - 0.62f * w;
+                    in[c] = v - kGain[k] * w;
                 }
+                if (k == 1 || k == 3)
+                {
+                    const float a = in[0], b = in[1], sn = k == 1 ? 0.6f : -0.6f;
+                    in[0] = 0.8f * a + sn * b;
+                    in[1] = 0.8f * b - sn * a;
+                }
+            }
 
             // modulation rotors (lane-parallel) → line lengths → reads
             alignas (32) float len[kLines], y[kLines], h[kLines];
@@ -324,7 +377,7 @@ public:
                 lfoS[k] = c0 * rs[k] + s0 * rc[k];
                 len[k] = kBase[k] * scale * sz + modDepth * lfoS[k] + modDepth + 2.0f;
             }
-            for (int k = 0; k < kLines; ++k) y[k] = lines[(size_t) k].readLinear (len[k]);
+            for (int k = 0; k < kLines; ++k) y[k] = lines[(size_t) k].readHermite (len[k]);
 
             // Hadamard 8x8 (fast Walsh–Hadamard), normalised
             std::copy (y, y + kLines, h);
@@ -356,7 +409,9 @@ public:
 private:
     static constexpr int kLines = 8;
     static constexpr float kBase[kLines] { 1427.0f, 1777.0f, 2137.0f, 2459.0f, 2903.0f, 3301.0f, 3779.0f, 4271.0f };
-    static constexpr float kDiff[4] { 142.0f, 107.0f, 379.0f, 277.0f };
+    static constexpr int kDiffusers = 6;
+    static constexpr float kDiff[2][kDiffusers] { { 43, 113, 181, 241, 331, 457 }, { 53, 97, 163, 269, 359, 431 } };
+    static constexpr float kGain[kDiffusers] { 0.69f, -0.64f, 0.61f, 0.58f, -0.54f, 0.49f };
 
     float sr = 48000.0f;
     std::array<DelayLine, kLines> lines;
@@ -367,9 +422,10 @@ private:
     float lastDamp = -1.0f, lastLowCut = -1.0f, lastDecay = -1.0f, lastMod = -1.0f, lastSizeQ = -1.0f;
     uint32_t ctrlTickCount = 0;
     bool cleared = false, ctrlPrimed = false, lastInf = false;
-    DelayLine diff[2][4], pre[2];
+    DelayLine diff[2][kDiffusers], pre[2];
     Svf inHp[2];
-    Smooth sizeS, preS, mixS;
+    Smooth sizeS, mixS;
+    DelayTransition preS;
 };
 
 //==============================================================================
@@ -384,7 +440,7 @@ public:
         sr = sampleRate;
         dl.prepare ((int) (sr * 0.04f));
         hp.reset();
-        timeS.prepare (sr, 60.0f); timeS.snap (0.0f);
+        timeS.prepare (sr);
         widthS.prepare (sr, 30.0f); widthS.snap (0.0f);
     }
 
@@ -394,9 +450,15 @@ public:
         if (! on && std::abs (widthS.cur) < 1.0e-5f)
         {
             widthS.snap (0.0f);
+            if (timeS.primed)
+            {
+                timeS.primed = false;
+                hp.reset();
+                dl.clear();
+            }
             return;
         }
-        timeS.set (std::max (0.1f, timeMs) * 0.001f * sr);
+        timeS.set (1.0f + std::max (0.1f, timeMs) * 0.001f * sr);
         hp.setup (xover, 0.7f, sr);
         for (int i = 0; i < n; ++i)
         {
@@ -404,7 +466,7 @@ public:
             float s = 0.5f * (l[i] - r[i]);
             dl.push (hp.highpass (m));
             const float w = widthS.next();
-            s += w * 0.9f * dl.readLinear (1.0f + timeS.next());
+            s += w * 0.9f * timeS.read (dl, timeS.advance());
             l[i] = m + s;
             r[i] = m - s;
         }
@@ -414,7 +476,8 @@ private:
     float sr = 48000.0f;
     DelayLine dl;
     Svf hp;
-    Smooth timeS, widthS;
+    Smooth widthS;
+    DelayTransition timeS;
 };
 
 //==============================================================================
@@ -522,7 +585,7 @@ public:
     {
         if (ctrlSpan <= 0) ctrlSpan = n;
         const int mode = std::clamp (p.mode, 0, 3);
-        if (! p.on || mode == Off)
+        if (! p.on || mode == Off || (p.mix <= 0.0f && (! primed || mixCur <= 1.0e-6)))
         {
             if (wasActive)
             {

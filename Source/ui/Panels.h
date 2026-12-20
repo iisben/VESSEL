@@ -32,6 +32,8 @@ public:
 
     /** Adds the most recently created N components as one row (laid out left to right, equal widths, or in
         proportion to `weights` when given). */
+    void addPad();
+    void addRoute (int dest, int amount, const juce::String& label);
     void row (std::initializer_list<juce::Component*>, int height, std::initializer_list<float> weights = {});
 
     std::function<void (juce::Graphics&, juce::Rectangle<float>)> instrument;
@@ -52,6 +54,7 @@ private:
     juce::OwnedArray<juce::Component> owned;
     std::vector<Row> rows;
     juce::Rectangle<float> instrumentArea;
+    juce::Component* padControl = nullptr;
     bool lastOn = true, showNumber = true;
 };
 
@@ -109,25 +112,25 @@ public:
     HoverInfo hoverInfoAt (juce::Point<int>) const override;
 
     std::function<void()> onBrowse;   // the preset name was clicked
-    std::function<void()> onTorch;    // the Lights Out button was clicked
+    std::function<void()> onDetail;
     std::function<void()> onKeys;     // the QWERTY keyboard piano pill was clicked
     std::function<void()> onSettings; // the Settings gear button was clicked
     /** Settings button, far right (header coordinates). */
     juce::Rectangle<int> settingsArea() const { return { getWidth() - 38, getHeight() / 2 - 14, 28, 28 }; }
-    /** The Lights Out button, left of Settings (header coordinates). */
-    juce::Rectangle<int> lightsArea() const   { return { settingsArea().getX() - 116, getHeight() / 2 - 14, 108, 28 }; }
-    /** Computer keyboard piano toggle pill, left of Lights Out. */
-    juce::Rectangle<int> keysArea() const     { return { lightsArea().getX() - 84, getHeight() / 2 - 14, 76, 28 }; }
+    /** Computer keyboard piano toggle pill, left of Settings. */
+    juce::Rectangle<int> keysArea() const     { return { settingsArea().getX() - 84, getHeight() / 2 - 14, 76, 28 }; }
+    juce::Rectangle<int> detailArea() const   { return { keysArea().getX() - 92, getHeight() / 2 - 14, 84, 28 }; }
+    void setDetailOpen (bool o) { detailOpen = o; repaint(); }
     void setBrowserOpen (bool o) { browserOpen = o; repaint(); }
     void setQwertyState (bool on, int octave) { qwertyOn = on; qwertyOct = octave; repaint(); }
     void setSettingsOpen (bool o) { settingsOpen = o; repaint(); }
 
 private:
-    bool browserOpen = false;
+    bool browserOpen = false, detailOpen = false;
     bool qwertyOn = false;
     bool settingsOpen = false;
     int qwertyOct = 3;
-    int hoverBtn = 0; // 0 none, 1 keys, 2 lights, 3 settings, 4 preset
+    int hoverBtn = 0; // 0 none, 1 keys, 2 detail, 3 settings, 4 preset
     mutable std::array<juce::Rectangle<float>, 4> lampAreas {};
     juce::Rectangle<int> presetArea() const;
     VesselProcessor& proc;
@@ -269,7 +272,10 @@ public:
 private:
     void setCategory (int);
     void load (int presetIndex, bool close);
-    std::vector<int> itemsOf (int cat) const;
+    void filterBank();
+    juce::TextEditor search;
+    std::vector<std::vector<int>> matches;
+    int numMatches = 0;
 
     VesselProcessor& proc;
     juce::StringArray cats;
@@ -279,6 +285,6 @@ private:
     int cat = 0, hoverItem = -1, hoverCat = -1, cols = 3;
 };
 
-/** Builds stage page 0..4 (Source, Ruin, Shape, Space, Pressure). */
+/** Builds stage page 0..4 (Source, Ruin, Shape, Space, Pressure) or the Detail view (5). */
 std::unique_ptr<StagePage> buildStage (int index, VesselProcessor&, Registry&);
 } // namespace vessel::ui

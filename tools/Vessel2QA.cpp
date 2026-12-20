@@ -628,6 +628,47 @@ void checkAdaaApi (GateResult& res, bool& anyFail, bool& anyPending)
 //==============================================================================
 // GATE 3 — Nonlinearity & ADAA Integrity
 //==============================================================================
+// Coherent 100 ms windows. Both test fundamentals have every higher
+// harmonic above Nyquist, so measure the whole residual after a sine fit.
+void checkRecordHead (GateResult& res, bool& anyFail)
+{
+    constexpr int n = 4800;
+    for (const int hz : { 10900, 17500 })
+    {
+        dsp::VhsTransport tape;
+        tape.prepare (48000);
+        dsp::VhsTransport::Params p;
+        p.wow = p.drift = p.flutter = 0.0f;
+        p.age = 0.55f;
+        const double w = kTwoPiD * hz / 48000.0;
+        std::vector<float> l (n), r (n);
+        for (int pass = 0; pass < 3; ++pass)
+        {
+            for (int i = 0; i < n; ++i) l[(size_t) i] = r[(size_t) i] = (float) (0.65 * std::sin (w * i));
+            tape.process (l.data(), r.data(), n, p);
+        }
+        double sine = 0.0, cosine = 0.0, err = 0.0;
+        for (int i = 0; i < n; ++i)
+        {
+            sine   += l[(size_t) i] * std::sin (w * i);
+            cosine += l[(size_t) i] * std::cos (w * i);
+        }
+        sine *= 2.0 / n;
+        cosine *= 2.0 / n;
+        for (int i = 0; i < n; ++i)
+        {
+            const double e = l[(size_t) i] - sine * std::sin (w * i) - cosine * std::cos (w * i);
+            err += e * e;
+        }
+        const double power = 0.5 * (sine * sine + cosine * cosine);
+        const double residual = powToDb (err / (n * power));
+        const bool ok = l == r && power > 1.0e-4 && residual < -85.0;
+        anyFail |= ! ok;
+        res.details.push_back ("VHS at 55% age, " + std::to_string (hz) + " Hz: residual=" + fmt (residual, 1)
+                               + " dBc [" + (ok ? "OK" : "FAIL") + "]");
+    }
+}
+
 GateResult runGate3()
 {
     GateResult res { 3, "Nonlinearity & ADAA Integrity", GateStatus::Pass, "", {} };
@@ -840,6 +881,8 @@ GateResult runGate3()
                                + " dB, 0%-drv 0-lat=" + std::string (zeroLatBypOk ? "OK" : "FAIL")
                                + " [" + (magOk ? "OK" : "FAIL") + "]");
     }
+
+    checkRecordHead (res, anyFail);
 
     res.status = anyFail ? GateStatus::Fail : (anyPending ? GateStatus::Pending : GateStatus::Pass);
     res.summary = "worstAlias=" + fmt (worstAliasDbc, 1) + " dBc, worstDC=" + fmt (worstDcDbfs, 1) + " dBFS"
@@ -2124,6 +2167,65 @@ GateResult runGate5()
     res.details.push_back ("PDC active (tube+clip): reported=" + std::to_string (repAct) + ", measured=" + std::to_string (measAct) + " [" + (pdcActOk ? "OK" : "FAIL") + "]");
     res.details.push_back ("PDC bypass (dry): reported=" + std::to_string (repByp) + ", measured=" + std::to_string (measByp) + " (lim==0) [" + (pdcBypOk ? "OK" : "FAIL") + "]");
 
+    // The tape recorder borrows transport delay. A left-only impulse should
+    // stay in the left channel and arrive at the same time across block sizes.
+    bool motionOK = true;
+    for (const float rate : { 44100.0f, 48000.0f, 88200.0f, 96000.0f, 192000.0f })
+    {
+        dsp::VhsTransport tape;
+        auto render = [&] (int chunk)
+        {
+            tape.prepare (rate);
+            dsp::VhsTransport::Params p;
+            p.wow = p.drift = p.flutter = 0.0f;
+            p.age = 0.5f;
+            std::vector<float> l (4096), r (4096);
+            l[120] = 0.7f;
+            for (int pos = 0; pos < 4096; pos += chunk)
+                tape.process (l.data() + pos, r.data() + pos, std::min (chunk, 4096 - pos), p);
+            for (float v : r) motionOK &= v == 0.0f;
+            return l;
+        };
+        const auto a = render (512);
+        const auto b = render (13);
+        const auto peak = std::max_element (a.begin(), a.end());
+        const double expected = 119.0 + 0.012 * rate;
+        motionOK &= a == b && *peak > 0.02f && std::abs ((double) (peak - a.begin()) - expected) <= 6.0;
+    }
+    if (! motionOK) res.status = GateStatus::Fail;
+    res.details.push_back (std::string ("VHS transport time, stereo isolation, reset and odd blocks [") + (motionOK ? "OK" : "FAIL") + "]");
+
+    // Reproduce a non-integer sample-rate ratio from Radio Viola. Preserve
+    // the raw staircase with both filters off and the exact centred Z-Axis.
+    {
+        dsp::BitCrusher crusher;
+        dsp::BitCrusher::Params cp { true, 16.0f, 7800.0f, 0.48f, 0.62f, 1.0f };
+        std::vector<float> l (4800), r (4800);
+        crusher.prepare (48000.0f);
+        for (int pass = 0; pass < 3; ++pass)
+        {
+            for (int i = 0; i < 4800; ++i)
+                l[(size_t) i] = r[(size_t) i] = (float) (0.65 * std::sin (kTwoPiD * i * 930.0 / sr));
+            crusher.process (l.data(), r.data(), 4800, cp);
+        }
+        float step = 0.0f;
+        for (size_t i = 1; i < l.size(); ++i) step = std::max (step, std::abs (l[i] - l[i - 1]));
+        bool ok = l == r && step < 0.22f && *std::max_element (l.begin(), l.end()) > 0.55f;
+        const auto saved = l;
+        dsp::ZAxis z;
+        z.prepare (48000.0f);
+        z.process (l.data(), r.data(), 4800, true, 0.0f);
+        ok &= l == saved && r == saved;
+        crusher.prepare (48000.0f);
+        cp.pre = cp.post = 0.0f;
+        cp.rate = 12000.0f;
+        std::fill (l.begin(), l.end(), 0.5f);
+        crusher.process (l.data(), r.data(), 8, cp);
+        ok &= l[0] == 0.0f && l[1] == 0.0f && l[2] == 0.0f && l[3] > 0.49f;
+        if (! ok) res.status = GateStatus::Fail;
+        res.details.push_back ("Crush filtered step=" + fmt (step, 4) + ", raw hold and Z-Axis null [" + (ok ? "OK" : "FAIL") + "]");
+    }
+
     res.summary = "oddRes=" + fmt (oddResDb, 1) + "dBFS, swRes=" + fmt (swResDb, 1) + "dBFS, pdcAct="
                 + std::to_string (repAct) + "/" + std::to_string (measAct) + ", pdcByp=" + std::to_string (repByp) + "/" + std::to_string (measByp);
     return res;
@@ -2238,6 +2340,80 @@ GateResult runGate6 (bool ciVmMode)
     res.details.push_back ("10s idle tail: peak=" + fmt (tailDb, 1) + " dBFS (lim<-120), voices="
                            + std::to_string (activeVoices) + " (lim==0), idleCPU=" + fmt (idleCpuPct, 3)
                            + "% RT (" + std::string (ciVmMode ? "CI-VM info" : "lim<0.5%") + ") [" + (idleOk ? "OK" : "FAIL") + "]");
+    {
+        // Replaying a stolen key during its outgoing fade once brought a
+        // ringing slot back at full level. Compare against its unbroken tail.
+        static_assert (dsp::Resonator::kSlots == dsp::VoiceManager::kVoices);
+        dsp::Resonator bowl;
+        bowl.prepare ((float) sr);
+        bowl.snapModel (dsp::Resonator::Bowl);
+        dsp::Resonator::Params params;
+        params.on = true;
+        params.model = dsp::Resonator::Bowl;
+        params.mix = params.strike = 1.0f;
+        params.input = params.damper = 0.0f;
+        for (int k = 0; k < 16; ++k) bowl.noteOn (60 + k, k == 0 ? 1.0f : 0.1f);
+        float left[64] {}, right[64] {};
+        for (int i = 0; i < 8; ++i) bowl.process (left, right, 64, params);
+        bowl.noteOff (60);
+        bowl.noteOn (91, 1.0f);
+        double jump = 0.0;
+        for (int i = 0; i < 236; ++i)
+        {
+            auto copy = bowl;
+            float l = 0, r = 0, a = 0, b = 0;
+            bowl.process (&l, &r, 1, params);
+            if (i < 150) continue;
+            copy.noteOn (60, 1.0f);
+            copy.process (&a, &b, 1, params);
+            jump = std::max ({ jump, std::abs ((double) (a - l)), std::abs ((double) (b - r)) });
+        }
+        const bool continuous = std::isfinite (jump) && jump < 0.001;
+        if (! continuous) res.status = GateStatus::Fail;
+        res.details.push_back ("16 resonators, repeated key during handoff: error=" + fmt (jump, 7)
+                               + (continuous ? " [OK]" : " [FAIL]"));
+    }
+    {
+        // Pressure arriving between control ticks must be audible on the
+        // same tick as the equivalent aligned sequence. Note events still
+        // have sample accuracy, including mid-block steals.
+        auto stress = [&] (int mode)
+        {
+            auto synth = makeProcessor (sr, 64);
+            setupDrySineLpf (*synth);
+            setP (*synth, at_dest1, (float) destIndexOf (flt_a_cut));
+            setP (*synth, at_amt1, 0.6f);
+            synth->prepareToPlay (sr, 64);
+            synth->setQaDeterministicSeed (123);
+            std::vector<MidiEvent> events;
+            for (int v = 0; v < 16; ++v)
+                events.push_back ({ 0, juce::MidiMessage::noteOn (1, 40 + v, 0.85f) });
+            if (mode != 0)
+                for (int i = 0; i < 48; ++i)
+                    for (int v = 0; v < 16; ++v)
+                    {
+                        const int offset = 64 * i + 4 * v + 1;
+                        events.push_back ({ mode == 1 ? offset : ((offset + 7) / 8) * 8,
+                                            juce::MidiMessage::aftertouchChange (1, 40 + v, 100 + v) });
+                    }
+            for (int v = 0; v < 16; ++v)
+                events.push_back ({ 3107, juce::MidiMessage::noteOn (1, 60 + v, 0.85f) });
+            auto out = renderEvents (*synth, sr, 5120, { 64 }, events);
+            if (out.nonFiniteCount || synth->activeVoiceCount() != 16) res.status = GateStatus::Fail;
+            return out.l;
+        };
+        const auto dry = stress (0), dense = stress (1), aligned = stress (2);
+        double delta = 0, effect = 0;
+        for (size_t i = 0; i < dense.size(); ++i)
+        {
+            delta = std::max (delta, std::abs ((double) dense[i] - aligned[i]));
+            effect = std::max (effect, std::abs ((double) dense[i] - dry[i]));
+        }
+        const bool pressureOK = delta < 1.0e-6 && effect > 1.0e-4;
+        if (! pressureOK) res.status = GateStatus::Fail;
+        res.details.push_back ("16 voices / 64 samples: pressure alignment error=" + fmt (delta, 8)
+                               + ", modulation=" + fmt (effect, 5) + (pressureOK ? " [OK]" : " [FAIL]"));
+    }
     res.summary = "stealRatio=" + fmt (curvRatio, 2) + "x, DC=" + fmt (dcDbfs, 1) + "dBFS, tail=" + fmt (tailDb, 1)
                 + "dBFS, voices=" + std::to_string (activeVoices) + ", idleCPU=" + fmt (idleCpuPct, 3) + "%";
     return res;
@@ -2446,7 +2622,7 @@ GateResult runGate8 (bool ciVmMode)
     setP (*p, amp_r, 2000.0f);
     p->prepareToPlay (sr, blk);
 
-    // Trigger 16 distinct notes (more than the 16 voices there are)
+    // Fill all 16 voices with distinct notes.
     juce::MidiBuffer chordMidi;
     for (int i = 0; i < 16; ++i)
         chordMidi.addEvent (juce::MidiMessage::noteOn (1, 36 + i * 2, 0.85f), 0);
@@ -2482,6 +2658,30 @@ GateResult runGate8 (bool ciVmMode)
 
     const bool ok = (activeVoices == dsp::VoiceManager::kVoices) && (ciVmMode || (rtPct < 15.0));
     if (! ok) res.status = GateStatus::Fail;
+
+    // Keep the chord held and measure the two revised processors together.
+    // The original CPU gate above still uses exactly the same workload.
+    setP (*p, vhs_on, 1.0f);
+    setP (*p, vhs_age, 0.55f);
+    setP (*p, crush_on, 1.0f);
+    setP (*p, crush_rate, 7800.0f);
+    setP (*p, crush_pre, 0.48f);
+    setP (*p, crush_post, 0.62f);
+    setP (*p, crush_mix, 0.24f);
+    for (int i = -32; i < kBlocks; ++i)
+    {
+        buf.clear();
+        const auto start = std::chrono::steady_clock::now();
+        p->processBlock (buf, emptyMidi);
+        const auto end = std::chrono::steady_clock::now();
+        if (i >= 0) us[(size_t) i] = std::chrono::duration<double, std::micro> (end - start).count();
+    }
+    std::sort (us.begin(), us.end());
+    const double fxPct = us[us.size() / 2] / blockBudgetUs * 100.0;
+    const bool fxOk = p->activeVoiceCount() == activeVoices && (ciVmMode || fxPct - rtPct < 2.5);
+    if (! fxOk) res.status = GateStatus::Fail;
+    res.details.push_back ("VHS + Crush 16v stress: median=" + fmt (fxPct, 2) + "% RT, delta="
+                           + fmt (fxPct - rtPct, 2) + "% RT, lim<+2.5% [" + (fxOk ? "OK" : "FAIL") + "]");
 
     // Also measure 16-voice Release CPU delta with Vactrol LPG + Audio-Rate Feedback active (lim < +2.5% RT)
     double lpgFbRtPct = 0.0, cpuDeltaPct = 0.0;
@@ -2730,6 +2930,311 @@ GateResult runStage4ControlPlaneQA (const fs::path& outDir)
         res.details.push_back (name + ": " + info + " [" + (ok ? "OK" : "FAIL") + "]");
     };
 
+    {
+        // A new modal strike must not inject its first full-scale sample or
+        // interrupt a ringing tail when the same key is struck again.
+        double first = 0.0, signal = 0.0, retrigger = 0.0;
+        for (float rate : { 44100.f, 48000.f, 96000.f, 192000.f })
+        {
+            dsp::Resonator bowl;
+            bowl.prepare (rate);
+            bowl.snapModel (dsp::Resonator::Bowl);
+            dsp::Resonator::Params params;
+            params.on = true;
+            params.model = dsp::Resonator::Bowl;
+            params.input = 0.0f;
+            params.strike = params.mix = 1.0f;
+            bowl.noteOn (72, 1.0f);
+            float l[512] {}, r[512] {};
+            bowl.process (l, r, 512, params);
+            first = std::max (first, std::abs ((double) l[0]));
+            for (float v : l) signal = std::max (signal, std::abs ((double) v));
+            float a = 0, b = 0, c = 0, d = 0;
+            auto ringing = bowl;
+            ringing.process (&a, &b, 1, params);
+            bowl.noteOn (72, 1.0f);
+            bowl.process (&c, &d, 1, params);
+            retrigger = std::max (retrigger, std::abs ((double) c - a));
+        }
+        record ("Modal contact", first < 0.001 && signal > 0.05 && retrigger < 0.001,
+                "first=" + fmt (first, 6) + " tail error on repeated strike=" + fmt (retrigger, 6));
+    }
+
+    {
+        // The guard should catch the transient within the existing FIR
+        // lookahead. Quiet material must be identical, with the same latency.
+        dsp::OutputStage direct, guarded;
+        for (auto* s : { &direct, &guarded }) { s->prepare ((float) sr, 64); s->snap (false, true); }
+        dsp::OutputStage::Params params;
+        params.ceilingDb = -1.8f;
+        double quietDelta = 0.0, peak = 0.0;
+        for (int b = 0; b < 120; ++b)
+        {
+            float l[64], r[64], gl[64], gr[64];
+            for (int j = 0; j < 64; ++j)
+            {
+                const float x = (b < 24 ? 0.2f : 2.0f) * (float) std::sin (0.07 * (64 * b + j));
+                l[j] = gl[j] = x;
+                r[j] = gr[j] = -0.45f * x;
+            }
+            params.guardOn = false;
+            direct.process (l, r, 64, params);
+            params.guardOn = true;
+            guarded.process (gl, gr, 64, params);
+            for (int j = 0; j < 64; ++j)
+            {
+                if (b < 24) quietDelta = std::max (quietDelta, std::abs ((double) l[j] - gl[j]));
+                peak = std::max (peak, std::abs ((double) gl[j]));
+            }
+        }
+        record ("Peak Guard", quietDelta < 1.e-8 && juce::exactlyEqual (direct.latency(), guarded.latency())
+                && direct.clipped > 100 && guarded.clipped == 0 && peak > 0.5 && peak < 0.8129,
+                "direct=" + std::to_string (direct.clipped) + " protected=" + std::to_string (guarded.clipped)
+                + " peak=" + fmt (linToDb (peak), 2) + " dBFS");
+    }
+
+#if defined(__aarch64__) && defined(__clang__)
+    {
+        // Exercise both sides of the warp, mip boundaries and reverse FM,
+        // including the scalar tail of a non-vector-sized slice.
+        dsp::WavetableOsc scalar, batch;
+        double worst = 0.0;
+        for (int i = 0; i < 120; ++i)
+        {
+            const auto sl = scalar.bank->resolveSlice ((float) (i % 7) / 7.0f, i % 30, (i % 2) ? 0.41f : 0.0f);
+            const int count = 1 + i % 32;
+            float widths[32], output[32];
+            double steps[32];
+            for (int j = 0; j < count; ++j)
+            {
+                widths[j] = (float) (j % 7) / 6.0f;
+                steps[j] = 0.23 * std::sin (0.93 * (i * 32 + j));
+            }
+            batch.renderRun (0.0021, sl, widths, steps, output, count);
+            for (int j = 0; j < count; ++j)
+            {
+                const float ref = scalar.processResolved (0.0021, sl, widths[j], steps[j]);
+                worst = std::max (worst, std::abs ((double) ref - output[j]));
+            }
+        }
+        record ("Vector wavetable", worst < 2.0e-6, "maximum sample difference=" + fmt (worst, 8));
+    }
+#endif
+
+    {
+        // An octave in 100 ms should close to within 12 cents at the 100 ms mark.
+        // Read both sides of a split control tick, including the FM feedback path.
+        dsp::Voice voice;
+        voice.prepare ((float) sr, 4, 123);
+        dsp::VoiceParams params;
+        params.glideMs = 100;
+        params.subOn = false;
+        params.drift = params.pwm = 0;
+        params.fbFm = 0.1f;
+        voice.start (57, 0.8f, true, true);
+        float sub[32] {}, gain[32] {}, ca, ra, cb, rb, drive;
+        auto tick = [&]
+        {
+            voice.control (params, 32);
+            voice.beginControlBlock (32, 0, ca, ra, cb, rb, drive);
+        };
+        tick();
+        dsp::Voice::FbFmSlice slice;
+        voice.renderPreFbFm (32, slice, gain, sub);
+        const double start = slice.dtStart * sr * 4;
+        voice.glideTo (69);
+        double hz = start, worstStep = 0, worstJoin = 0;
+        bool monotone = true;
+        for (int k = 0; k < 600; ++k)
+        {
+            tick();
+            for (int count : { 12, 20 })
+            {
+                voice.renderPreFbFm (count, slice, gain, sub);
+                worstJoin = std::max (worstJoin, std::abs (slice.dtStart * sr * 4 - hz));
+                for (int i = 0; i < count; ++i)
+                {
+                    bool stole = false;
+                    (void) voice.stepOscFbFm (slice, i, 0.0, stole);
+                    const double next = (slice.dtStart + (i + 1) * slice.dtStep) * sr * 4;
+                    monotone = monotone && next > hz;
+                    worstStep = std::max (worstStep, 1200.0 * std::log2 (next / hz));
+                    hz = next;
+                }
+            }
+        }
+        const double remaining = 1200 * std::log2 (440.0 / hz);
+        record ("Glide across split blocks", monotone && std::abs (start - 220) < 1.e-7 && worstJoin < 1.e-8
+                && worstStep < 0.3 && std::abs (remaining - 12) < 0.001,
+                fmt (remaining, 4) + " cents remaining at 100 ms, largest step " + fmt (worstStep, 4) + " cents");
+    }
+    {
+        double worst = 0.0;
+        bool ok = true;
+        for (double rate : { 44100., 48000., 88200., 96000., 192000. })
+        {
+            for (double hz : { 180., 3000., 12000., 18000. })
+            {
+                dsp::OnePole f;
+                f.setCutoff ((float) hz, (float) rate);
+                const double a = f.a;
+                const double amp = (1 - a) / std::sqrt (1 + a*a - 2*a*std::cos (dsp::kTwoPiD * hz / rate));
+                worst = std::max (worst, std::abs (linToDb (amp * std::sqrt (2.0))));
+                ok = ok && std::isfinite (amp) && a >= 0 && a < 1;
+            }
+        }
+        record ("Digital one-pole cutoff", ok && worst < 0.001, "maximum error " + fmt (worst, 6) + " dB");
+    }
+    {
+        // Excite the saturation path itself. The general host PDC test also
+        // includes a downstream clipper, which has its own delay.
+        bool ok = true;
+        std::string delays;
+        for (float rate : { 44100.f, 48000.f, 88200.f, 96000.f, 192000.f })
+        {
+            dsp::RuinCore core;
+            core.prepare (rate, 137);
+            dsp::RuinCore::Params p {};
+            p.tube.drive = 0.27f;
+            p.tube.bias = 0;
+            core.snap (true, false);
+            float l[137] {}, r[137] {};
+            for (int i = 0; i < 240; ++i) core.process (l, r, 137, p);
+            l[0] = r[0] = 0.01f;
+            core.process (l, r, 137, p);
+            const int peak = (int) (std::max_element (l, l + 137) - l);
+            ok = ok && peak == (rate < 88200 ? 57 : 54) && std::abs (core.latency() - (float) peak) < 1.e-6f;
+            delays += std::to_string (peak) + " ";
+            core.snap (false, false);
+            ok = ok && core.latency() <= 0.0f;
+        }
+        record ("Saturation delay", ok, "44.1 through 192 kHz measured samples " + delays);
+    }
+    {
+        dsp::DelayLine ring;
+        ring.prepare (2048);
+        for (int i = 0; i < 2048; ++i) ring.push (i > 1500 ? 1.0f : -1.0f);
+        dsp::DelayTransition heads;
+        heads.prepare ((float) sr);
+        heads.set (1);
+        double worst = 0;
+        float previous = heads.read (ring, heads.advance());
+        bool finite = true;
+        for (int i = 0; i < 4000; ++i)
+        {
+            if (i == 0) heads.set (931);
+            if (i == 487) heads.set (78);
+            const float sample = heads.read (ring, heads.advance());
+            worst = std::max (worst, std::abs ((double) sample - previous));
+            finite = finite && std::isfinite (sample) && std::abs (sample) < 1.0001f;
+            previous = sample;
+        }
+        record ("Delay retarget during fade", finite && worst < 0.004 && worst > 0.003 && previous > 0.999f,
+                "largest step " + fmt (worst, 6) + " for a 2.0 full-scale jump");
+    }
+
+    {
+        // Excite the left input only. The diffuser should spread the onset
+        // to the other side, decay, and stay bounded during size automation.
+        dsp::BlackHole space;
+        dsp::BlackHole::Params p {};
+        space.prepare ((float) sr);
+        p.preMs = 21; p.decay = 1.1f; p.mix = 1;
+        double left = 0, right = 0, late = 0, peak = 0;
+        int filled = 0;
+        bool finite = true;
+        for (int i = -48000; i < 144000; i += 8)
+        {
+            float l[8] {}, r[8] {};
+            if (i == 0) l[0] = 1.0f;
+            if (i == 24000) { p.size = 0.93f; p.preMs = 179; }
+            if (i == 36000) { p.size = 0.4f; p.preMs = 2; }
+            space.process (l, r, 8, p);
+            for (int j = 0; j < 8; ++j)
+            {
+                if (i + j <= 0) continue;
+                const double a = l[j], b = r[j];
+                finite = finite && std::isfinite (a) && std::isfinite (b);
+                peak = std::max ({ peak, std::abs (a), std::abs (b) });
+                if (i < 24000)
+                {
+                    left += a * a;
+                    right += b * b;
+                    if (i >= 4800 && i < 14400 && std::abs (a) + std::abs (b) > 1.e-6) ++filled;
+                }
+                if (i >= 120000) late += a * a + b * b;
+            }
+        }
+        record ("Stereo diffusion", finite && peak < 1 && left > 1.e-5 && right > 1.e-5
+                && filled > 9000 && late < (left + right) * 1.e-5,
+                "active frames 100-300 ms " + std::to_string (filled) + "/9600, late energy "
+                + fmt (10 * std::log10 (std::max (1.e-30, late / std::max (1.e-30, left + right))), 1) + " dB");
+    }
+
+    // A coherent measurement window isolates the A1 root and its partials.
+    {
+        auto subSpectrum = [&] (float tone)
+        {
+            auto proc = makeProcessor (sr, 512);
+            setCleanDryPatch (*proc);
+            setP (*proc, wt_on, 0); setP (*proc, sub_on, 1);
+            setP (*proc, sub1_oct, 0); setP (*proc, sub1_level, 0.55f);
+            setP (*proc, sub1_shape, 0); setP (*proc, sub2_level, 0);
+            setP (*proc, sub_weight, 0); setP (*proc, sub_tone, tone);
+            setP (*proc, amp_s, 1);
+            proc->prepareToPlay (sr, 512);
+            auto audio = renderEvents (*proc, sr, 57600, { 137 }, {{ 0, juce::MidiMessage::noteOn (1, 33, 0.8f) }});
+            std::array<double, 2> energy {};
+            for (int k : { 1, 3, 4, 5, 6, 7, 8, 9, 10 })
+            {
+                double re = 0, im = 0;
+                for (int i = 0; i < 48000; ++i)
+                {
+                    const double ph = kTwoPiD * 55 * k * i / sr;
+                    const double y = audio.l[(size_t) i + 9600];
+                    re += y * std::cos (ph);
+                    im += y * std::sin (ph);
+                }
+                energy[k == 1 ? 0 : 1] += re * re + im * im;
+            }
+            return energy;
+        };
+        const auto plain = subSpectrum (0), rich = subSpectrum (1);
+        const double root = 10 * std::log10 (rich[0] / plain[0]);
+        const double presence = 10 * std::log10 (rich[1] / plain[1]);
+        record ("Sub Tone", std::abs (root) < 0.01 && presence > 10,
+                "55 Hz " + fmt (root, 4) + " dB, partials 3..10 " + fmt (presence, 2) + " dB");
+    }
+    {
+        double worst = -300, worstAlias = -300;
+        const auto& taps = vessel::dsp::SincReader::shared();
+        for (double rate : { 44100.0, 48000.0, 96000.0, 192000.0 })
+        {
+            vessel::dsp::DelayLine line;
+            line.prepare (2048);
+            double err = 0, folded = 0;
+            for (int i = 0; i < 48000; ++i)
+            {
+                line.push ((float) std::sin (kTwoPiD * 10000.0 * i / rate));
+                if (i < 2048) continue;
+                const double delay = rate * (0.006 + 0.001 * std::sin (kTwoPiD * 5 * i / rate));
+                float l, r;
+                vessel::dsp::SincReader::stereo (taps.forPitch (0), line, line, line.w - delay, l, r);
+                const double d = l - std::sin (kTwoPiD * 10000.0 * (i + 1.0 - delay) / rate);
+                err += d * d;
+                if (rate <= 48000)
+                {
+                    vessel::dsp::SincReader::stereo (taps.forPitch (24), line, line, line.w - delay, l, r);
+                    folded += (double) l * l;
+                }
+            }
+            worst = std::max (worst, linToDb (std::sqrt (2.0 * err / (48000 - 2048))));
+            worstAlias = std::max (worstAlias, linToDb (std::sqrt (2.0 * folded / (48000 - 2048))));
+        }
+        record ("Moving sinc heads", worst < -80 && worstAlias < -65,
+                "10 kHz moving error " + fmt (worst, 1) + " dB, +24 st stopband " + fmt (worstAlias, 1) + " dB");
+    }
+
     // 1) Macros 1-4: labels and several bipolar destinations each
     {
         auto p = makeProcessor (sr, 512);
@@ -2922,7 +3427,35 @@ GateResult runStage4ControlPlaneQA (const fs::path& outDir)
                             && (cSameSl > cDark * 2.5)
                             && (cPolySame > cDark * 2.5)
                             && (cBreath > cDark * 2.5);
-        juce::ignoreUnused (rPolyOther);
+        p2->prepareToPlay (sr, 512);
+        auto rWrongChannel = renderEvents (*p2, sr, 24000, { 137 }, {
+            { 0, juce::MidiMessage::noteOn (2, 48, 0.85f) },
+            { 64, juce::MidiMessage::aftertouchChange (3, 48, 127) }
+        });
+        p2->prepareToPlay (sr, 512);
+        auto rZero = renderEvents (*p2, sr, 24000, { 137 }, {
+            { 0, juce::MidiMessage::noteOn (2, 48, 0.85f) },
+            { 64, juce::MidiMessage::channelPressureChange (2, 127) },
+            { 64, juce::MidiMessage::aftertouchChange (2, 48, 0) }
+        });
+        const double isolation = std::max ({ std::abs (cDark - centroidOf (rPolyOther.l, 8000)),
+                                             std::abs (cDark - centroidOf (rWrongChannel.l, 8000)),
+                                             std::abs (cDark - centroidOf (rZero.l, 8000)) });
+        record ("Poly pressure isolation", isolation < 1.0, "unplayed, wrong channel, explicit zero: worst centroid shift "
+                + fmt (isolation, 3) + " Hz");
+
+        setP (*p2, voice_mode, 2.0f);
+        setP (*p2, glide, 0.0f);
+        p2->prepareToPlay (sr, 512);
+        const auto back = renderEvents (*p2, sr, 24000, { 137 }, {
+            { 0, juce::MidiMessage::noteOn (2, 48, 0.85f) },
+            { 1024, juce::MidiMessage::noteOn (3, 55, 0.85f) },
+            { 2048, juce::MidiMessage::noteOff (3, 55) },
+            { 3072, juce::MidiMessage::aftertouchChange (2, 48, 127) }
+        });
+        const auto backCentroid = centroidOf (back.l, 8000);
+        record ("Legato return", backCentroid > cDark * 2.5,
+                "pressure on original key after release of second key " + fmt (backCentroid / cDark, 1) + "x");
 
         // 3c: Selectable Velocity Curves (Hard < Linear < Soft < Fixed at vel=0.5)
         auto renderCurve = [&] (int curve)
@@ -3044,6 +3577,21 @@ GateResult runStage4ControlPlaneQA (const fs::path& outDir)
                 "B=" + fmt (cB, 0) + "Hz -> A=" + fmt (cA, 0) + "Hz, trans2ndDiff=" + fmt (transStep, 4) + " vs steady " + fmt (steadyStep, 4));
     }
 
+    {
+        auto p = makeProcessor (sr, 512);
+        p->setCurrentProgram (1);
+        const auto titleA = p->currentPresetName();
+        p->copyAToB();
+        p->toggleAB();
+        p->setCurrentProgram (91);
+        const auto titleB = p->currentPresetName();
+        p->toggleAB();
+        const bool a = p->getCurrentProgram() == 1 && p->currentPresetName() == titleA;
+        p->toggleAB();
+        record ("A/B program identity", a && p->getCurrentProgram() == 91 && p->currentPresetName() == titleB && titleA != titleB,
+                titleA.toStdString() + " and " + titleB.toStdString());
+    }
+
     // 6) Undo / Redo Manager
     {
         auto p = makeProcessor (sr, 512);
@@ -3122,7 +3670,7 @@ GateResult runStage4ControlPlaneQA (const fs::path& outDir)
             xml->removeAttribute ("version");
             std::vector<juce::XmlElement*> toRemove;
             for (auto* ch : xml->getChildWithTagNameIterator ("PARAM"))
-                if (ch->getStringAttribute ("id").startsWith ("v2_"))
+                if (ch->getStringAttribute ("id").startsWith ("v2_") || ch->getStringAttribute ("id") == "sub_tone")
                     toRemove.push_back (ch);
             for (auto* ch : toRemove) xml->removeChildElement (ch, true);
             juce::MemoryBlock v1Bin;
@@ -3130,6 +3678,7 @@ GateResult runStage4ControlPlaneQA (const fs::path& outDir)
 
             // Dirty a fresh V2 processor with extreme V2 values, then load the stripped V1 binary state
             auto pDst = makeProcessor (sr, 512);
+            setP (*pDst, sub_tone, 1.0f);
             setP (*pDst, v2_organic_amt, 0.95f);
             setP (*pDst, v2_organic_floor, 0.85f);
             setP (*pDst, v2_tex_mix, 0.90f);
@@ -3140,7 +3689,8 @@ GateResult runStage4ControlPlaneQA (const fs::path& outDir)
             setP (*pDst, v2_vel_curve, 2.0f);
             pDst->setStateInformation (v1Bin.getData(), (int) v1Bin.getSize());
 
-            if (pDst->param (v2_organic_amt)->getValue() > 1.0e-5f
+            if (pDst->param (sub_tone)->getValue() > 1.0e-5f
+                || pDst->param (v2_organic_amt)->getValue() > 1.0e-5f
                 || pDst->param (v2_tex_mix)->getValue() > 1.0e-5f
                 || std::abs (pDst->param (v2_xy_x)->getValue() - 0.5f) > 1.0e-5f
                 || pDst->param (v2_mpe_on)->getValue() > 0.5f)

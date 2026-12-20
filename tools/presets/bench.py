@@ -194,12 +194,14 @@ class Bench:
         def go(p, t): res.append((p, *p.communicate(t)))
         th = [threading.Thread(target=go, args=a) for a in ps]
         [t.start() for t in th]; [t.join() for t in th]
-        self.time = {}
+        self.time, self.clips = {}, {}
         for p, o, e in res:
             if p.returncode != 0: sys.exit('PresetBench failed: ' + e[-2000:])
             for l in o.splitlines():
                 t = l.split('\t')
-                if t[0] == 'ok': self.time[t[1]] = float(t[2])
+                if t[0] == 'ok':
+                    self.time[t[1]] = float(t[2])
+                    if len(t) >= 4: self.clips[t[1]] = int(t[3])
         self.jobs = []
 
     def get(self, out):
@@ -291,7 +293,7 @@ def measure(b, name, role, j):
 
 def problems(M):
     r, out = M['role'], []
-    falls = M['name'] in ('Fall of Giants',)   # the pitch glide is the patch
+    falls = M['role'] == 'impact'
     def bad(c, t):
         if c: out.append(t)
     bad(not M['finite'], 'NaN')

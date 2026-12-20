@@ -358,6 +358,15 @@ struct VactrolLpg
       ARM / SSE2 / AVX2 auto-vectorization. */
 template <int L> struct LadderBank
 {
+    static double clipStage(double x, double lo, double hi) noexcept
+    {
+#if defined(__clang__) && defined(__aarch64__)
+        return __builtin_elementwise_max(lo, __builtin_elementwise_min(hi, x));
+#else
+        return std::clamp(x, lo, hi);
+#endif
+    }
+
     // Asymmetric input differential pair constants (bIn = +0.075, phi(0)=0,
     // phi'(0)=1)
     static constexpr double kBIn = 0.075;
@@ -417,8 +426,8 @@ template <int L> struct LadderBank
 
     static double coefGD(double hz, double osr) noexcept
     {
-        const double safeOsr = std::max(osr, 1.0);
-        hz = std::clamp(hz, 10.0, 0.485 * safeOsr);
+        const double safeOsr = std::max(32.0, osr);
+        hz = std::min(0.485 * safeOsr, std::max(10.0, hz));
         const double g = std::tan(kPiD * hz / safeOsr);
         return g / (1.0 + g);
     }
@@ -597,7 +606,7 @@ template <int L> struct LadderBank
                     alignas(32) double x8[8];
                     for (int j = 0; j < 8; ++j) x8[j] = (double)inBuf[base + j][i];
 #if defined(__clang__)
-#pragma clang loop vectorize(enable)
+#pragma clang loop vectorize_width(2) interleave_count(4)
 #endif
                     for (int j = 0; j < 8; ++j)
                     {
@@ -646,8 +655,7 @@ template <int L> struct LadderBank
             {
                 // Steady-state hoisted fast path: all mismatched stage coeffs hoisted
                 // outside sample loop, 1 division total per sample (thIn), zero spills.
-                alignas(32) double cg0[8], cg1[8], cg2[8], cg3[8];
-                alignas(32) double cA1[8], cA2[8], cA3[8], cIdA0[8];
+                alignas(32) double retain0[8], push0[8], retain2[8], push2[8];
                 alignas(32) double cS0[8], cS1[8], cS2[8], cS3[8];
                 alignas(32) double cG01[8], cG23[8], cG4did[8], cG4idk[8], cInvPiv[8];
                 alignas(32) double cBass[8], cD[8], cK[8], cDK[8];
@@ -667,14 +675,12 @@ template <int L> struct LadderBank
                     const double G01 = p1 * p0, G23 = p3 * p2, G4 = G23 * G01;
                     const double G4did = G4 * (d * id);
                     const double G4idk = G4did * kk;
-                    cg0[j] = g0;
-                    cg1[j] = g1;
-                    cg2[j] = g2;
-                    cg3[j] = g3;
-                    cA1[j] = a1;
-                    cA2[j] = a2;
-                    cA3[j] = a3;
-                    cIdA0[j] = id * a0;
+                    // Factor the two pairs of TPT stages. S01 and S23
+                    // already contain the delayed part of each pair.
+                    retain0[j] = 1.0 - 2.0 * g0;
+                    push0[j] = 2.0 * p0 * id;
+                    retain2[j] = 1.0 - 2.0 * g2;
+                    push2[j] = 2.0 * p2;
                     cS0[j] = p1 * (1.0 - g0);
                     cS1[j] = 1.0 - g1;
                     cS2[j] = p3 * (1.0 - g2);
@@ -697,7 +703,7 @@ template <int L> struct LadderBank
                     alignas(32) double yout[8];
 
 #if defined(__clang__)
-#pragma clang loop vectorize(enable)
+#pragma clang loop vectorize_width(2) interleave_count(4)
 #endif
                     for (int j = 0; j < 8; ++j)
                     {
@@ -707,7 +713,7 @@ template <int L> struct LadderBank
                         const double y3 = (cG4did[j] * x + cG23[j] * S01 + S23) * cInvPiv[j];
 
                         const double wIn = cD[j] * (x - cK[j] * y3) + kBIn;
-                        const double ac = wIn < -6.0 ? -6.0 : (wIn > 6.0 ? 6.0 : wIn);
+                        const double ac = clipStage(wIn, -6.0, 6.0);
                         const double a2 = ac * ac;
                         const double thIn =
                             (ac * (34459425.0 + a2 * (4729725.0 + a2 * (135135.0 + a2 * (990.0 + a2))))) /
@@ -717,7 +723,7 @@ template <int L> struct LadderBank
 
                         const double y1_0 = cG01[j] * phi + S01;
                         const double wMRaw = kBetaM * y1_0 + kBM;
-                        const double wm = wMRaw < -1.5 ? -1.5 : (wMRaw > 1.5 ? 1.5 : wMRaw);
+                        const double wm = clipStage(wMRaw, -1.5, 1.5);
                         const double wm2 = wm * wm;
                         const double m1_0 = (wm * (1.0 - kCubicC * wm2) - kHM0) * kInvBetaDHM0;
                         const double dpsi = (1.0 - kDerivC * wm2) * kInvDHM0;
@@ -727,27 +733,16 @@ template <int L> struct LadderBank
                         const double step = (y3 - (cG23[j] * m1_0 + S23)) * invNr;
 
                         const double rawPhi = phi + dphi * (cDK[j] * step);
-                        const double clampedPhi = rawPhi < kPhiMin ? kPhiMin : (rawPhi > kPhiMax ? kPhiMax : rawPhi);
-                        const double a0u = cIdA0[j] * clampedPhi;
-
-                        double v = (a0u - ls0[j]) * cg0[j];
-                        const double y0 = v + ls0[j];
-                        ls0[j] = y0 + v;
-
-                        v = (cA1[j] * y0 - ls1[j]) * cg1[j];
-                        const double y1 = v + ls1[j];
-                        ls1[j] = y1 + v;
+                        const double clampedPhi = clipStage(rawPhi, kPhiMin, kPhiMax);
+                        const double y1 = cG01[j] * clampedPhi + S01;
+                        ls0[j] = retain0[j] * ls0[j] + push0[j] * clampedPhi;
+                        ls1[j] = 2.0 * y1 - ls1[j];
 
                         const double rawM1 = m1_0 + dpsi * (y1 - y1_0);
-                        const double m1 = rawM1 < kPsiMin ? kPsiMin : (rawM1 > kPsiMax ? kPsiMax : rawM1);
-
-                        v = (cA2[j] * m1 - ls2[j]) * cg2[j];
-                        const double y2 = v + ls2[j];
-                        ls2[j] = y2 + v;
-
-                        v = (cA3[j] * y2 - ls3[j]) * cg3[j];
-                        const double y3Out = v + ls3[j];
-                        ls3[j] = y3Out + v;
+                        const double m1 = clipStage(rawM1, kPsiMin, kPsiMax);
+                        const double y3Out = cG23[j] * m1 + S23;
+                        ls2[j] = retain2[j] * ls2[j] + push2[j] * m1;
+                        ls3[j] = 2.0 * y3Out - ls3[j];
                         yout[j] = y3Out;
                     }
 
@@ -772,7 +767,7 @@ template <int L> struct LadderBank
                     alignas(32) double yout[8];
 
 #if defined(__clang__)
-#pragma clang loop vectorize(enable)
+#pragma clang loop vectorize_width(2) interleave_count(4)
 #endif
                     for (int j = 0; j < 8; ++j)
                     {
@@ -800,7 +795,7 @@ template <int L> struct LadderBank
                         const double y3 = (G4did * x + G23 * S01 + S23) * invPiv;
 
                         const double wIn = d * (x - kk * y3) + kBIn;
-                        const double ac = wIn < -6.0 ? -6.0 : (wIn > 6.0 ? 6.0 : wIn);
+                        const double ac = clipStage(wIn, -6.0, 6.0);
                         const double a2 = ac * ac;
                         const double thIn =
                             (ac * (34459425.0 + a2 * (4729725.0 + a2 * (135135.0 + a2 * (990.0 + a2))))) /
@@ -810,7 +805,7 @@ template <int L> struct LadderBank
 
                         const double y1_0 = G01 * (id * phi) + S01;
                         const double wMRaw = kBetaM * y1_0 + kBM;
-                        const double wm = wMRaw < -1.5 ? -1.5 : (wMRaw > 1.5 ? 1.5 : wMRaw);
+                        const double wm = clipStage(wMRaw, -1.5, 1.5);
                         const double wm2 = wm * wm;
                         const double m1_0 = (wm * (1.0 - kCubicC * wm2) - kHM0) * kInvBetaDHM0;
                         const double dpsi = (1.0 - kDerivC * wm2) * kInvDHM0;
@@ -820,7 +815,7 @@ template <int L> struct LadderBank
                         const double step = (y3 - (G23 * m1_0 + S23)) * invNr;
 
                         const double rawPhi = phi + dphi * (d * kk * step);
-                        const double clampedPhi = rawPhi < kPhiMin ? kPhiMin : (rawPhi > kPhiMax ? kPhiMax : rawPhi);
+                        const double clampedPhi = clipStage(rawPhi, kPhiMin, kPhiMax);
                         const double a0u = (cA0[j] * id) * clampedPhi;
 
                         double v = (a0u - ls0[j]) * g0;
@@ -832,7 +827,7 @@ template <int L> struct LadderBank
                         ls1[j] = y1 + v;
 
                         const double rawM1 = m1_0 + dpsi * (y1 - y1_0);
-                        const double m1 = rawM1 < kPsiMin ? kPsiMin : (rawM1 > kPsiMax ? kPsiMax : rawM1);
+                        const double m1 = clipStage(rawM1, kPsiMin, kPsiMax);
 
                         v = (cA2[j] * m1 - ls2[j]) * g2;
                         const double y2 = v + ls2[j];
@@ -867,7 +862,7 @@ template <int L> struct LadderBank
                     alignas(32) double yout[8];
 
 #if defined(__clang__)
-#pragma clang loop vectorize(enable)
+#pragma clang loop vectorize_width(2) interleave_count(4)
 #endif
                     for (int j = 0; j < 8; ++j)
                     {
@@ -960,8 +955,8 @@ template <int L> struct LadderBank
         alignas(32) double lG[8]{}, ldG[8]{}, lk[8]{}, ldk[8]{}, ld[8]{}, ldd[8]{}, lid[8]{}, ldid[8]{}, lTol[8]{};
         alignas(32) double cA0[8]{}, cA1[8]{}, cA2[8]{}, cA3[8]{};
         // Steady-state hoisted constants (used when useFastInv && coeffsConst)
-        alignas(32) double cg0[8]{}, cg1[8]{}, cg2[8]{}, cg3[8]{};
-        alignas(32) double cIdA0[8]{}, cS0[8]{}, cS1[8]{}, cS2[8]{}, cS3[8]{};
+        alignas(32) double retain0[8]{}, push0[8]{}, retain2[8]{}, push2[8]{};
+        alignas(32) double cS0[8]{}, cS1[8]{}, cS2[8]{}, cS3[8]{};
         alignas(32) double cG01[8]{}, cG23[8]{}, cG4did[8]{}, cG4idk[8]{}, cInvPiv[8]{};
         alignas(32) double cBass[8]{}, cD[8]{}, cK[8]{}, cDK[8]{};
         bool useFastInv = true;
@@ -1012,11 +1007,12 @@ template <int L> struct LadderBank
                     const double G01 = p1 * p0, G23 = p3 * p2, G4 = G23 * G01;
                     const double G4did = G4 * (d * id);
                     const double G4idk = G4did * kk;
-                    cg0[j] = g0;
-                    cg1[j] = g1;
-                    cg2[j] = g2;
-                    cg3[j] = g3;
-                    cIdA0[j] = id * cA0[j];
+                    // Factor the two pairs of TPT stages. S01 and S23
+                    // already contain the delayed part of each pair.
+                    retain0[j] = 1.0 - 2.0 * g0;
+                    push0[j] = 2.0 * p0 * id;
+                    retain2[j] = 1.0 - 2.0 * g2;
+                    push2[j] = 2.0 * p2;
                     cS0[j] = p1 * (1.0 - g0);
                     cS1[j] = 1.0 - g1;
                     cS2[j] = p3 * (1.0 - g2);
@@ -1055,7 +1051,7 @@ template <int L> struct LadderBank
         inline void stepFastConst(const double* __restrict xin, double* __restrict yout) noexcept
         {
 #if defined(__clang__)
-#pragma clang loop vectorize(enable)
+#pragma clang loop vectorize_width(2) interleave_count(4)
 #endif
             for (int j = 0; j < 8; ++j)
             {
@@ -1065,7 +1061,7 @@ template <int L> struct LadderBank
                 const double y3 = (cG4did[j] * x + cG23[j] * S01 + S23) * cInvPiv[j];
 
                 const double wIn = cD[j] * (x - cK[j] * y3) + kBIn;
-                const double ac = wIn < -6.0 ? -6.0 : (wIn > 6.0 ? 6.0 : wIn);
+                const double ac = clipStage(wIn, -6.0, 6.0);
                 const double a2 = ac * ac;
                 const double thIn = (ac * (34459425.0 + a2 * (4729725.0 + a2 * (135135.0 + a2 * (990.0 + a2))))) /
                                     (34459425.0 + a2 * (16216200.0 + a2 * (945945.0 + a2 * (13860.0 + 45.0 * a2))));
@@ -1074,7 +1070,7 @@ template <int L> struct LadderBank
 
                 const double y1_0 = cG01[j] * phi + S01;
                 const double wMRaw = kBetaM * y1_0 + kBM;
-                const double wm = wMRaw < -1.5 ? -1.5 : (wMRaw > 1.5 ? 1.5 : wMRaw);
+                const double wm = clipStage(wMRaw, -1.5, 1.5);
                 const double wm2 = wm * wm;
                 const double m1_0 = (wm * (1.0 - kCubicC * wm2) - kHM0) * kInvBetaDHM0;
                 const double dpsi = (1.0 - kDerivC * wm2) * kInvDHM0;
@@ -1084,27 +1080,16 @@ template <int L> struct LadderBank
                 const double step = (y3 - (cG23[j] * m1_0 + S23)) * invNr;
 
                 const double rawPhi = phi + dphi * (cDK[j] * step);
-                const double clampedPhi = rawPhi < kPhiMin ? kPhiMin : (rawPhi > kPhiMax ? kPhiMax : rawPhi);
-                const double a0u = cIdA0[j] * clampedPhi;
-
-                double v = (a0u - ls0[j]) * cg0[j];
-                const double y0 = v + ls0[j];
-                ls0[j] = y0 + v;
-
-                v = (cA1[j] * y0 - ls1[j]) * cg1[j];
-                const double y1 = v + ls1[j];
-                ls1[j] = y1 + v;
+                const double clampedPhi = clipStage(rawPhi, kPhiMin, kPhiMax);
+                const double y1 = cG01[j] * clampedPhi + S01;
+                ls0[j] = retain0[j] * ls0[j] + push0[j] * clampedPhi;
+                ls1[j] = 2.0 * y1 - ls1[j];
 
                 const double rawM1 = m1_0 + dpsi * (y1 - y1_0);
-                const double m1 = rawM1 < kPsiMin ? kPsiMin : (rawM1 > kPsiMax ? kPsiMax : rawM1);
-
-                v = (cA2[j] * m1 - ls2[j]) * cg2[j];
-                const double y2 = v + ls2[j];
-                ls2[j] = y2 + v;
-
-                v = (cA3[j] * y2 - ls3[j]) * cg3[j];
-                const double y3Out = v + ls3[j];
-                ls3[j] = y3Out + v;
+                const double m1 = clipStage(rawM1, kPsiMin, kPsiMax);
+                const double y3Out = cG23[j] * m1 + S23;
+                ls2[j] = retain2[j] * ls2[j] + push2[j] * m1;
+                ls3[j] = 2.0 * y3Out - ls3[j];
                 yout[j] = y3Out;
             }
         }
@@ -1118,7 +1103,7 @@ template <int L> struct LadderBank
             else if (useFastInv)
             {
 #if defined(__clang__)
-#pragma clang loop vectorize(enable)
+#pragma clang loop vectorize_width(2) interleave_count(4)
 #endif
                 for (int j = 0; j < 8; ++j)
                 {
@@ -1146,7 +1131,7 @@ template <int L> struct LadderBank
                     const double y3 = (G4did * x + G23 * S01 + S23) * invPiv;
 
                     const double wIn = d * (x - kk * y3) + kBIn;
-                    const double ac = wIn < -6.0 ? -6.0 : (wIn > 6.0 ? 6.0 : wIn);
+                    const double ac = clipStage(wIn, -6.0, 6.0);
                     const double a2 = ac * ac;
                     const double thIn = (ac * (34459425.0 + a2 * (4729725.0 + a2 * (135135.0 + a2 * (990.0 + a2))))) /
                                         (34459425.0 + a2 * (16216200.0 + a2 * (945945.0 + a2 * (13860.0 + 45.0 * a2))));
@@ -1155,7 +1140,7 @@ template <int L> struct LadderBank
 
                     const double y1_0 = G01 * (id * phi) + S01;
                     const double wMRaw = kBetaM * y1_0 + kBM;
-                    const double wm = wMRaw < -1.5 ? -1.5 : (wMRaw > 1.5 ? 1.5 : wMRaw);
+                    const double wm = clipStage(wMRaw, -1.5, 1.5);
                     const double wm2 = wm * wm;
                     const double m1_0 = (wm * (1.0 - kCubicC * wm2) - kHM0) * kInvBetaDHM0;
                     const double dpsi = (1.0 - kDerivC * wm2) * kInvDHM0;
@@ -1165,7 +1150,7 @@ template <int L> struct LadderBank
                     const double step = (y3 - (G23 * m1_0 + S23)) * invNr;
 
                     const double rawPhi = phi + dphi * (d * kk * step);
-                    const double clampedPhi = rawPhi < kPhiMin ? kPhiMin : (rawPhi > kPhiMax ? kPhiMax : rawPhi);
+                    const double clampedPhi = clipStage(rawPhi, kPhiMin, kPhiMax);
                     const double a0u = (cA0[j] * id) * clampedPhi;
 
                     double v = (a0u - ls0[j]) * g0;
@@ -1177,7 +1162,7 @@ template <int L> struct LadderBank
                     ls1[j] = y1 + v;
 
                     const double rawM1 = m1_0 + dpsi * (y1 - y1_0);
-                    const double m1 = rawM1 < kPsiMin ? kPsiMin : (rawM1 > kPsiMax ? kPsiMax : rawM1);
+                    const double m1 = clipStage(rawM1, kPsiMin, kPsiMax);
 
                     v = (cA2[j] * m1 - ls2[j]) * g2;
                     const double y2 = v + ls2[j];
@@ -1192,7 +1177,7 @@ template <int L> struct LadderBank
             else
             {
 #if defined(__clang__)
-#pragma clang loop vectorize(enable)
+#pragma clang loop vectorize_width(2) interleave_count(4)
 #endif
                 for (int j = 0; j < 8; ++j)
                 {
@@ -1276,7 +1261,7 @@ template <int L> struct LadderBank
         for (int i = 0; i < m; ++i)
         {
 #if defined(__clang__)
-#pragma clang loop vectorize(enable)
+#pragma clang loop vectorize_width(2) interleave_count(4)
 #endif
             for (int j = 0; j < 8; ++j)
             {
@@ -1477,7 +1462,7 @@ struct VoiceParams
     // sub (1)
     bool subOn = true;
     int sub1Oct = 1, sub2Oct = 2; // octaves below the played note
-    float sub1Level = 0.8f, sub2Level = 0.45f, sub1Shape = 0, sub2Shape = 0.25f, subWeight = 0.3f;
+    float sub1Level = 0.8f, sub2Level = 0.45f, sub1Shape = 0, sub2Shape = 0.25f, subWeight = 0.3f, subTone = 0.0f;
     // wavetable (5)
     bool wtOn = true;
     float wtLevel = 0.55f, morph = 0.35f, pw = 0.5f, pwm = 0.3f, pwmRate = 0.35f, wtTune = 0.0f, drift = 0.25f;
@@ -1516,7 +1501,7 @@ public:
         filtEnv.setSampleRate(osr);
         oscDc.prepare((double)osr, 5.0);
         stealTotal = std::max(32,
-                              (int)std::lround(0.0040f * osr)); // 4.0 ms raised-cosine de-click ramp
+                              (int)std::lround(0.0040f * osr)); // 4.0 ms quintic de-click ramp
         fmGateAlpha = 1.0f - std::exp(-32.0f / (0.015f * osr));
         lastFmDecay = -1.0f;
         lastGlideMs = -1.0f;
@@ -1568,7 +1553,7 @@ public:
         curFbFmLive = false;
         lastRailPitchSt = 0.0f;
         for (auto* r :
-             {&sub1L,   &sub2L,     &sub1S, &sub2S,    &weight, &wtL,       &morph,      &pwBase,  &pwmDepth,
+             {&sub1L,   &sub2L,     &sub1S, &sub2S,    &weight, &tone, &wtL,       &morph,      &pwBase,  &pwmDepth,
               &cutA,    &cutB,      &resA,  &resB,     &fDrive, &envAmt,    &keyTrack,   &velGain, &bend,
               &wtTuneR, &spreadPan, &fmIdx, &fmEnvAmt, &fmFbR,  &lpgDecayR, &lpgStrikeR, &fbFmR,   &vactrolVca})
             r->reset();
@@ -1579,7 +1564,7 @@ public:
         const bool wasSilent = !active || lastEnv < 1.0e-4f;
         if (!wasSilent && retrigger)
         {
-            // Active voice stolen or retriggered: 4.0 ms raised-cosine de-click
+            // Active voice stolen or retriggered: 4.0 ms quintic de-click
             // fade-out before clean restart
             pendingNote = midiNote;
             pendingVel = vel;
@@ -1665,6 +1650,7 @@ public:
     }
     bool isActive() const noexcept { return active; }
     bool isFresh() const noexcept { return fresh; }
+    bool handingOff() const noexcept { return stealPending; }
     int getNote() const noexcept { return stealPending ? pendingNote : note; }
     float getVelocity() const noexcept { return stealPending ? pendingVel : velocity; }
     float envLevel() const noexcept { return lastEnv; }
@@ -1694,6 +1680,7 @@ public:
         set(sub1S, p.sub1Shape);
         set(sub2S, p.sub2Shape);
         set(weight, p.subWeight);
+        set(tone, p.subTone);
         set(wtL, p.wtOn ? p.wtLevel : 0.0f);
         set(morph, p.morph);
         set(pwBase, p.pw);
@@ -1740,7 +1727,7 @@ public:
         set(fmEnvAmt, p.fmEnv * fmGate);
         set(fmFbR, p.fmFb);
         fmOn = fmGate > 0.0f;
-        fmRatio = p.fmRatio * semis(p.fmFine * 0.01f);
+        fmRatio = p.fmFine == 0.0f ? (double)p.fmRatio : p.fmRatio * std::exp2((double)p.fmFine / 1200.0);
         if (std::abs(p.fmDecay - lastFmDecay) > 1.0e-6f)
         {
             lastFmDecay = p.fmDecay;
@@ -1751,7 +1738,7 @@ public:
         if (std::abs(p.glideMs - lastGlideMs) > 1.0e-5f)
         {
             lastGlideMs = p.glideMs;
-            glideCoef = p.glideMs <= 0.5f ? 0.0f : std::exp(-1.0f / (0.001f * p.glideMs * osr));
+            glideRate = p.glideMs <= 0.5f ? 0.0 : -4.605170185988091 / (0.001 * p.glideMs * osr);
         }
         pwmRate = p.pwmRate;
         driftAmt = p.drift;
@@ -1768,27 +1755,37 @@ public:
     void beginControlBlock(int mCtrl, float railDroopEff, float& cA, float& rA, float& cB, float& rB,
                            float& drive) noexcept
     {
-        glideM = (glideCoef > 0.0f) ? std::pow(glideCoef, (float)mCtrl) : 0.0f;
-        currentNote = targetNote + glideM * (currentNote - targetNote);
+        const double prevDt = curDt, prevSub = curDSub;
+        const bool gliding = glideRate < 0.0 && std::abs(currentNote - targetNote) > 0.0;
+        if (std::abs(currentNote - targetNote) > 0.0)
+        {
+            const double retain = glideRate < 0.0 ? std::exp(glideRate * mCtrl) : 0.0;
+            currentNote = targetNote + retain * (currentNote - targetNote);
+            if (std::abs(currentNote - targetNote) < 1.0e-8) currentNote = targetNote;
+        }
         bend.skip(mCtrl);
         wtTuneR.skip(mCtrl);
         noteBent = currentNote + bend.cur;
-        const float hz = midiToHz(noteBent);
+        const double hz = pitchHz(noteBent);
 
         // V1 smooth drift + V2 per-voice 1/f pink organic pitch micro-drift
         // (sub-120 Hz bass-locked) + shared polyphonic power-rail micro-pitch droop
         curDrift = drift.next(mCtrl) * driftAmt;
         const float orgWalk = organicAmt > 1.0e-5f ? organicDrift.next(mCtrl) : 0.0f;
-        const float subLock = std::min(1.0f, (hz / 120.0f) * (hz / 120.0f));
+        const float subLock = (float)std::min(1.0, hz * hz / 14400.0);
         const float orgPitchSt = orgWalk * organicAmt * 0.12f * subLock;
         const bool railActive = railDroopEff > 1.0e-6f;
         lastRailPitchSt = railActive ? -(float)PowerRailSag::kMaxPitchSt * railDroopEff * railPitchSens : 0.0f;
-        const float railSubMul = railActive ? semis(lastRailPitchSt) : 1.0f;
 
-        const float oscHz = hz * semis(wtTuneR.cur + curDrift * 0.18f + orgPitchSt + lastRailPitchSt);
+        const double oscHz = pitchHz(noteBent + wtTuneR.cur + curDrift * 0.18 + orgPitchSt + lastRailPitchSt);
         curDt = std::clamp((double)oscHz / (double)osr, 1.0e-7, 0.48);
-        curDSub = std::clamp((hz * railSubMul) / (8.0f * osr), 0.0f, 0.48f);
+        setSubPitch(railActive ? pitchHz(noteBent + lastRailPitchSt) : hz);
 
+        // Integrate each oversampled phase through a pitch slide. Keep the
+        // target in double precision and continue the ramp across host splits.
+        glideLeft = gliding ? mCtrl : 0;
+        dtStep = gliding ? (curDt - prevDt) / mCtrl : 0.0;
+        subStep = gliding ? (curDSub - prevSub) / mCtrl : 0.0;
         const float pwmStart = pwmLfo;
         pwmPhase += pwmRate * (float)mCtrl / osr;
         pwmPhase -= std::floor(pwmPhase);
@@ -1799,9 +1796,9 @@ public:
 
         curFmLive = fmOn && (fmIdx.cur > 0.0f || fmIdx.inc != 0.0f || (fmEnvAmt.cur > 0.0f && fmEnvLevel > 1.0e-4f));
         curFmDt = std::min(0.45, curDt * (double)fmRatio);
-        curFmKeyGain = (double)std::clamp(fastExp2(-fmKey * (noteBent - 48.0f) * (1.0f / 12.0f)), 0.25f, 2.0f);
+        curFmKeyGain = fmKey == 0.0f ? 1.0 : (double)std::clamp(fastExp2(-fmKey * ((float)noteBent - 48.0f) * (1.0f / 12.0f)), 0.25f, 2.0f);
         curFbFmLive = (fbFmR.cur > 1.0e-5f || fbFmR.inc != 0.0f || std::abs(fbPmPrev) > 1.0e-7);
-        curFbFmKeyGain = (double)std::clamp(fastExp2(-0.045f * std::max(0.0f, noteBent - 84.0f)), 0.45f, 1.0f);
+        curFbFmKeyGain = !curFbFmLive || noteBent <= 84.0 ? 1.0 : (double)std::clamp(fastExp2(-0.045f * std::max(0.0f, (float)noteBent - 84.0f)), 0.45f, 1.0f);
 
         constexpr double kMaxIndex = 12.0 / kTwoPiD;
         float fmSpread = 1.0f;
@@ -1812,8 +1809,18 @@ public:
                 std::min(1.25f, std::max(fmIdx.cur, xEnd) +
                                     std::max(fmEnvAmt.cur, fmEnvAmt.cur + fmEnvAmt.inc * (float)mCtrl) * fmEnvLevel);
             const float fbPeak = std::max(fmFbR.cur, fmFbR.cur + fmFbR.inc * (float)mCtrl);
-            fmSpread = 1.0f + (float)(kTwoPiD * kMaxIndex * (double)(xPeak * xPeak) * curFmKeyGain * (double)fmRatio *
-                                      (1.0 + 1.5 * (double)fbPeak));
+            // Mips remove upper partials but cannot remove sidebands of the
+            // fundamental. Reserve two modulator bands and soften the index
+            // before the outer sidebands can fold at the internal sample rate.
+            const double deviation = kTwoPiD * kMaxIndex * xPeak * xPeak * curFmKeyGain * fmRatio
+                                     * (1.0 + 1.5 * fbPeak);
+            const double room = std::max(0.0, 0.39 / curDt - 1.0 - 2.0 * fmRatio);
+            if (deviation > 0.5 * room)
+            {
+                const double over = deviation - 0.5 * room;
+                curFmKeyGain *= (0.5 * room + over * 0.5 * room / deviation) / deviation;
+            }
+            fmSpread = 1.0f + (float)deviation;
         }
         if (curFbFmLive)
         {
@@ -1821,15 +1828,20 @@ public:
             fmSpread += (float)(kTwoPiD * kFbFmMaxCycles * (double)(fbFmPeak * fbFmPeak) * curFbFmKeyGain * 1.5);
         }
 
-        const float pwMid = std::clamp(pwBase.cur + pwmDepth.cur * 0.44f * pwmLfo + curDrift * 0.03f, 0.03f, 0.97f);
-        WavetableOsc::mipBlend(oscHz * fmSpread * std::max(0.5f / pwMid, 0.5f / (1.0f - pwMid)), sr, curMip, curWLower);
+        // Budget the fastest edge of the whole PWM sweep, including a downward glide.
+        const float pw0 = pwBase.cur + pwmDepth.cur * 0.44f * pwmStart + curDrift * 0.03f;
+        const float pw1 = pwBase.cur + pwBase.inc * (float)mCtrl +
+                          (pwmDepth.cur + pwmDepth.inc * (float)mCtrl) * 0.44f * pwmLfo + curDrift * 0.03f;
+        const float halfWidth = std::max(0.03f, 0.5f - std::max(std::abs(pw0 - 0.5f), std::abs(pw1 - 0.5f)));
+        const double peakHz = gliding ? std::max(oscHz, prevDt * osr) : oscHz;
+        WavetableOsc::mipBlend((float)peakHz * fmSpread * (0.5f / halfWidth), sr, curMip, curWLower);
 
         for (auto* r : {&cutA, &cutB, &resA, &resB, &fDrive, &envAmt, &keyTrack}) r->skip(mCtrl);
         const float fenv = filtEnv.currentLevel();
         const float orgCutOct = organicAmt > 1.0e-5f ? organicAmt * (cutTol + 0.14f * orgWalk) : 0.0f;
         const float railCutOct = railActive ? -(float)PowerRailSag::kMaxCutOct * railDroopEff : 0.0f;
         const float octs =
-            envAmt.cur * 7.0f * fenv + keyTrack.cur * (noteBent - 60.0f) * (1.0f / 12.0f) + orgCutOct + railCutOct;
+            envAmt.cur * 7.0f * fenv + keyTrack.cur * ((float)noteBent - 60.0f) * (1.0f / 12.0f) + orgCutOct + railCutOct;
         const float hi = 0.485f * sr;
         cA = std::clamp(fastExp2(cutA.cur + octs), 10.0f, hi);
         cB = std::clamp(fastExp2(cutB.cur + octs), 10.0f, hi);
@@ -1873,10 +1885,10 @@ public:
     {
         bool wtLive = false, morphConst = true, fbFmLive = false;
         int stealAt = -1;
-        double dtAfterSteal = 0.001;
+        double dtStart = 0.001, dtStep = 0.0;
         WavetableBank::ResolvedSlice resolvedWt{};
-        float pwBuf[32]{}, morphBuf[32]{}, wtGainBuf[32]{};
-        double tzfmBase[32]{}, fbDepthBuf[32]{};
+        float pwBuf[32], morphBuf[32], wtGainBuf[32];
+        double tzfmBase[32], fbDepthBuf[32];
     };
 
     /** Register-promoted pre-pass for voices inside an active fbFm closed loop:
@@ -1890,11 +1902,14 @@ public:
         const bool fmLive = curFmLive;
         fs.fbFmLive = curFbFmLive;
         fs.stealAt = -1;
-        fs.dtAfterSteal = curDt;
+        fs.dtStart = curDt - dtStep * (double)glideLeft;
+        fs.dtStep = dtStep;
+        glideLeft = std::max(0, glideLeft - m);
         const bool useVactrolVca = (lpgMode == 1 || lpgMode == 3);
 
         if (!fmLive)
         {
+            std::fill_n(fs.tzfmBase, m, 0.0);
             fmIdx.skip(m);
             fmEnvAmt.skip(m);
             fmFbR.skip(m);
@@ -1911,6 +1926,15 @@ public:
         const float invTanhWConst = 1.0f / fastTanh(wNConst);
         fs.morphConst = (morph.inc == 0.0f);
         if (fs.wtLive && fs.morphConst) fs.resolvedWt = wt.bank->resolveSlice(morph.cur, curMip, curWLower);
+        jassert(m > 0 && m <= 32);
+        if (!stealPending && dtStep == 0.0 && subStep == 0.0 && weightConst &&
+            sub1L.inc == 0.0f && sub2L.inc == 0.0f && sub1S.inc == 0.0f && sub2S.inc == 0.0f &&
+            tone.inc == 0.0f && velGain.inc == 0.0f)
+        {
+            filtEnv.advance(m);
+            renderContinuous(m, fs, gainOut, sub, subLive);
+            return;
+        }
 
         for (int i = 0; i < m; ++i)
         {
@@ -1918,22 +1942,21 @@ public:
             if (stealPending)
             {
                 const float u = (float)stealPos / (float)stealTotal;
-                stealW = 0.5f * (1.0f + fastCos01(0.5f * u));
+                stealW = smootherStep(1.0f - u);
                 if (++stealPos >= stealTotal)
                 {
                     stealPending = false;
                     note = pendingNote;
                     velocity = pendingVel;
-                    targetNote = currentNote = (float)pendingNote;
+                    targetNote = currentNote = (double)pendingNote;
                     noteBent = currentNote + bend.cur;
-                    const float hzNew = midiToHz(noteBent);
-                    const float oscHzNew = hzNew * semis(wtTuneR.cur + curDrift * 0.18f + lastRailPitchSt);
-                    const float railSubNew = lastRailPitchSt != 0.0f ? semis(lastRailPitchSt) : 1.0f;
+                    const double oscHzNew = pitchHz(noteBent + wtTuneR.cur + curDrift * 0.18 + lastRailPitchSt);
                     curDt = std::clamp((double)oscHzNew / (double)osr, 1.0e-7, 0.48);
-                    curDSub = std::clamp((hzNew * railSubNew) / (8.0f * osr), 0.0f, 0.48f);
+                    setSubPitch(pitchHz(noteBent + lastRailPitchSt));
                     curFmDt = std::min(0.45, curDt * (double)fmRatio);
                     fs.stealAt = i;
-                    fs.dtAfterSteal = curDt;
+                    glideLeft = 0;
+                    dtStep = subStep = 0.0;
                     subPhase = 0.0;
                     fmPhase = 0.0;
                     fmModPrev = 0.0;
@@ -1974,7 +1997,7 @@ public:
             lastEnv = vcaEnv;
             const float vg = velGain.next();
 
-            const float a = sub1L.next(), b = sub2L.next(), sh1 = sub1S.next(), sh2 = sub2S.next(), w = weight.next();
+            const float a = sub1L.next(), b = sub2L.next(), sh1 = sub1S.next(), sh2 = sub2S.next(), w = weight.next(), presence = tone.next();
             if (subLive)
             {
                 const float ph1f = (float)(subPhase * (double)s1Mul);
@@ -1983,9 +2006,12 @@ public:
                     subShapeFast(ph1f - (float)(int)ph1f, sh1) * a + subShapeFast(ph2f - (float)(int)ph2f, sh2) * b;
                 const float wN = weightConst ? wNConst : (1.0f + 3.0f * w);
                 const float invT = weightConst ? invTanhWConst : (1.0f / fastTanh(wN));
-                sub[i] += fastTanh(s * wN) * invT * 0.36f * vcaEnv * vg * (stealW * stealW);
+                float bass = fastTanh(s * wN) * invT;
+                if (presence > 0.0f)
+                    bass += presence * (a * upperBass(ph1f, tone1) + b * upperBass(ph2f, tone2));
+                sub[i] += bass * 0.36f * vcaEnv * vg * (stealW * stealW);
             }
-            subPhase += (double)curDSub;
+            subPhase += curDSub - subStep * (glideLeft + m - i - 1);
             if (subPhase >= 1.0) subPhase -= 1.0;
 
             const float lvl = wtL.next(), mo = morph.next();
@@ -2004,7 +2030,7 @@ public:
                 fmY1 = (float)y;
                 const double dMod = y - fmModPrev;
                 fmModPrev = y;
-                fmPhase += curFmDt;
+                fmPhase += dtStep == 0.0 ? curFmDt : std::min(0.45, (fs.dtStart + dtStep * (i + 1)) * fmRatio);
                 if (fmPhase >= 1.0) fmPhase -= 1.0;
                 tzfm = kMaxIndex * x * x * curFmKeyGain * dMod;
             }
@@ -2040,7 +2066,7 @@ public:
             tzfm += (pmTarget - fbPmPrev);
             fbPmPrev = pmTarget;
         }
-        const double dtNow = (fs.stealAt >= 0 && i >= fs.stealAt) ? fs.dtAfterSteal : curDt;
+        const double dtNow = (fs.stealAt >= 0 && i >= fs.stealAt) ? curDt : fs.dtStart + fs.dtStep * (i + 1);
         const float rawOsc = fs.morphConst ? wt.processResolved(dtNow, fs.resolvedWt, fs.pwBuf[i], tzfm)
                                            : wt.process(dtNow, curMip, curWLower, fs.morphBuf[i], fs.pwBuf[i], tzfm);
         return oscDc.process(rawOsc) * fs.wtGainBuf[i];
@@ -2051,132 +2077,27 @@ public:
      * fbFm==0). */
     void renderSamples(int m, float* __restrict oscOut, float* __restrict gainOut, float* __restrict sub) noexcept
     {
-        constexpr double kMaxIndex = 12.0 / kTwoPiD;
-        const bool subLive = sub1L.cur > 0.0f || sub2L.cur > 0.0f || sub1L.inc != 0.0f || sub2L.inc != 0.0f;
-        const bool wtLive = wtL.cur > 0.0f || wtL.inc != 0.0f;
-        const bool fmLive = curFmLive;
-        const bool useVactrolVca = (lpgMode == 1 || lpgMode == 3);
-
-        if (!fmLive)
+        FbFmSlice fs;
+        renderPreFbFm(m, fs, gainOut, sub);
+        if (fs.stealAt < 0 && fs.dtStep == 0.0 && fs.morphConst && fs.wtLive)
         {
-            fmIdx.skip(m);
-            fmEnvAmt.skip(m);
-            fmFbR.skip(m);
-            if (fmOn && fmEnvLevel > 1.0e-6f) fmEnvLevel *= std::pow(fmEnvMul, (float)m);
+#if defined(__aarch64__) && defined(__clang__)
+            wt.renderRun(curDt, fs.resolvedWt, fs.pwBuf, fs.tzfmBase, oscOut, m);
+            for (int i = 0; i < m; ++i)
+                oscOut[i] = oscDc.process(oscOut[i]) * fs.wtGainBuf[i];
+#else
+            for (int i = 0; i < m; ++i)
+            {
+                const float raw = wt.processResolved(curDt, fs.resolvedWt, fs.pwBuf[i], fs.tzfmBase[i]);
+                oscOut[i] = oscDc.process(raw) * fs.wtGainBuf[i];
+            }
+#endif
+            return;
         }
-        fbFmR.skip(m);
-        fbPmPrev = 0.0;
-
-        const bool weightConst = (weight.inc == 0.0f);
-        const float wNConst = 1.0f + 3.0f * weight.cur;
-        const float invTanhWConst = 1.0f / fastTanh(wNConst);
-        const bool morphConst = (morph.inc == 0.0f);
-        const auto resolvedWt = (wtLive && morphConst) ? wt.bank->resolveSlice(morph.cur, curMip, curWLower)
-                                                       : WavetableBank::ResolvedSlice{};
-
-        const bool perSampleFiltEnv = stealPending; // read per control tick; only a steal restarts it mid-block
-        if (!perSampleFiltEnv) filtEnv.advance(m);
-        const bool ampSteady = !stealPending && ampEnv.isSteady();
-
         for (int i = 0; i < m; ++i)
         {
-            float stealW = 1.0f;
-            if (stealPending)
-            {
-                const float u = (float)stealPos / (float)stealTotal;
-                stealW = 0.5f * (1.0f + fastCos01(0.5f * u)); // C1 raised-cosine 1 -> 0
-                if (++stealPos >= stealTotal)
-                {
-                    stealPending = false;
-                    note = pendingNote;
-                    velocity = pendingVel;
-                    targetNote = currentNote = (float)pendingNote;
-                    noteBent = currentNote + bend.cur;
-                    const float hzNew = midiToHz(noteBent);
-                    const float oscHzNew = hzNew * semis(wtTuneR.cur + curDrift * 0.18f + lastRailPitchSt);
-                    const float railSubNew = lastRailPitchSt != 0.0f ? semis(lastRailPitchSt) : 1.0f;
-                    curDt = std::clamp((double)oscHzNew / (double)osr, 1.0e-7, 0.48);
-                    curDSub = std::clamp((hzNew * railSubNew) / (8.0f * osr), 0.0f, 0.48f);
-                    curFmDt = std::min(0.45, curDt * (double)fmRatio);
-                    subPhase = 0.0;
-                    wt.phase = 0.0;
-                    fmPhase = 0.0;
-                    fmModPrev = 0.0;
-                    fmY1 = fmY2 = 0.0f;
-                    oscDc.reset();
-                    ampEnv.reset();
-                    filtEnv.reset();
-                    if (!pendingKill)
-                    {
-                        ampEnv.noteOn();
-                        filtEnv.noteOn();
-                    }
-                    else
-                    {
-                        vactrol.reset();
-                        vactrolVca.snap(0.0f);
-                    }
-                    if (lpgMode != 0 && !pendingKill)
-                    {
-                        vactrol.strike((double)(1.0f - velAmpLast + velAmpLast * velocity), true);
-                        vactrolVca.snap(0.0f);
-                    }
-                    fmEnvLevel = 1.0f;
-                    velGain.snap(1.0f - velAmpLast + velAmpLast * velocity);
-                    if (pendingOff)
-                    {
-                        ampEnv.noteOff();
-                        filtEnv.noteOff();
-                        pendingOff = false;
-                    }
-                    pendingKill = false;
-                    stealW = 0.0f;
-                }
-            }
-
-            const float env = ampSteady ? ampEnv.currentLevel() : ampEnv.getNextSample();
-            if (perSampleFiltEnv) (void)filtEnv.getNextSample();
-            const float vcaEnv = useVactrolVca ? vactrolVca.next() : env;
-            lastEnv = vcaEnv;
-            const float vg = velGain.next();
-
-            const float a = sub1L.next(), b = sub2L.next(), sh1 = sub1S.next(), sh2 = sub2S.next(), w = weight.next();
-            if (subLive)
-            {
-                const float ph1f = (float)(subPhase * (double)s1Mul);
-                const float ph2f = (float)(subPhase * (double)s2Mul);
-                const float s =
-                    subShapeFast(ph1f - (float)(int)ph1f, sh1) * a + subShapeFast(ph2f - (float)(int)ph2f, sh2) * b;
-                const float wN = weightConst ? wNConst : (1.0f + 3.0f * w);
-                const float invT = weightConst ? invTanhWConst : (1.0f / fastTanh(wN));
-                sub[i] += fastTanh(s * wN) * invT * 0.36f * vcaEnv * vg * (stealW * stealW);
-            }
-            subPhase += (double)curDSub;
-            if (subPhase >= 1.0) subPhase -= 1.0;
-
-            const float lvl = wtL.next(), mo = morph.next();
-            curPwmV += curPwmInc;
-            const float pw = pwBase.next() + pwmDepth.next() * 0.44f * curPwmV + curDrift * 0.03f;
-            double tzfm = 0.0;
-            if (fmLive)
-            {
-                const double x = (double)std::min(1.25f, fmIdx.next() + fmEnvAmt.next() * fmEnvLevel);
-                fmEnvLevel *= fmEnvMul;
-                const float ph = (float)(fmPhase + 0.11 * (double)fmFbR.next() * (double)(fmY1 + fmY2));
-                const double y = (double)fastSin01(ph);
-                fmY2 = fmY1;
-                fmY1 = (float)y;
-                const double dMod = y - fmModPrev;
-                fmModPrev = y;
-                fmPhase += curFmDt;
-                if (fmPhase >= 1.0) fmPhase -= 1.0;
-                tzfm = kMaxIndex * x * x * curFmKeyGain * dMod;
-            }
-            const float rawOsc = wtLive ? (morphConst ? wt.processResolved(curDt, resolvedWt, pw, tzfm)
-                                                      : wt.process(curDt, curMip, curWLower, mo, pw, tzfm))
-                                        : 0.0f;
-            oscOut[i] = wtLive ? oscDc.process(rawOsc) * lvl * stealW : 0.0f;
-            gainOut[i] = vcaEnv * vg * 0.5f * stealW;
+            bool stole;
+            oscOut[i] = stepOscFbFm(fs, i, 0.0, stole);
         }
     }
 
@@ -2202,6 +2123,197 @@ public:
 
 private:
     static constexpr double kFbFmMaxCycles = 2.4 / kTwoPiD;
+    // Harmonics 2..10 bypass Weight's nonlinearity, so turning up Tone
+    // never compresses a single oscillator's fundamental. Precompute the
+    // roll-off per control tick, using only a sine recurrence in the loop.
+    using OvertoneGains = std::array<float, 9>;
+    OvertoneGains tone1 {}, tone2 {};
+
+    void setSubPitch(double hz) noexcept
+    {
+        curDSub = std::min(0.48, hz / (8.0 * osr));
+        if (tone.cur <= 0.0f && tone.inc <= 0.0f) return;
+        auto prepareTone = [hz](OvertoneGains& gains, int mul)
+        {
+            constexpr float scale[] = { .353553f, .19245f, .125f, .089443f, .068041f, .053995f, .044194f, .037037f, .031623f };
+            for (size_t j = 0; j < gains.size(); ++j)
+            {
+                const float partial = (float)(hz * (double)mul * (double)(j + 2) / 8.0);
+                gains[j] = scale[j] * smootherStep((900.0f - partial) / 300.0f);
+            }
+        };
+        prepareTone(tone1, s1Mul);
+        prepareTone(tone2, s2Mul);
+    }
+
+    static float upperBass(float ph, const OvertoneGains& gains) noexcept
+    {
+        if (gains[0] == 0.0f) return 0.0f;
+        const float twiceCos = 2.0f * fastCos01(ph);
+        float prev = 0.0f, now = fastSin01(ph), sum = 0.0f;
+        for (const auto gain : gains)
+        {
+            const float next = twiceCos * now - prev;
+            sum += gain * next;
+            prev = now;
+            now = next;
+        }
+        return sum;
+    }
+
+    // A constant increment lets each sample use the same phase origin.
+    // Evaluate in double, then round the wrapped fraction for the waveform.
+    static void phaseRun(double& phase, double step, float* __restrict out, int n) noexcept
+    {
+        const double start = phase;
+        const double end = start + step * n;
+        if (end < 1.0)
+            for (int i = 0; i < n; ++i) out[i] = (float)(start + step * i);
+        else
+            for (int i = 0; i < n; ++i)
+            {
+                const double p = start + step * i;
+                out[i] = (float)(p - std::floor(p));
+            }
+        phase = end - std::floor(end);
+    }
+
+    void renderSub(int n, const float* __restrict env, float* __restrict sub) noexcept
+    {
+        float phase[32];
+        phaseRun(subPhase, curDSub, phase, n);
+        const float drive = 1.0f + 3.0f * weight.cur;
+        const float inv = 1.0f / fastTanh(drive);
+        // Up to the triangle midpoint the shapers need no second saturation.
+        // Keep the two oscillators in one vector loop and the overtone path separate.
+        if (tone.cur <= 0.0f && sub2L.cur > 0.0f && sub1S.cur <= 0.5f && sub2S.cur <= 0.5f)
+        {
+            const auto shape = [](float ph, float amount)
+            {
+                ph -= (float)(int)ph;
+                const float sine = fastSin01Unit(ph);
+                const float tri = ph < 0.25f ? 4.0f * ph : (ph < 0.75f ? 2.0f - 4.0f * ph : 4.0f * ph - 4.0f);
+                return lerp(sine, tri, amount);
+            };
+            const float k1 = sub1S.cur > 1.e-4f ? 2 * sub1S.cur : 0.0f;
+            const float k2 = sub2S.cur > 1.e-4f ? 2 * sub2S.cur : 0.0f;
+            for (int i = 0; i < n; ++i)
+            {
+                const float x = shape(phase[i] * (float)s1Mul, k1) * sub1L.cur
+                              + shape(phase[i] * (float)s2Mul, k2) * sub2L.cur;
+                sub[i] = fastTanh(x * drive) * inv * 0.36f * env[i] * velGain.cur;
+            }
+            return;
+        }
+        float wave[32];
+        const bool withTone = tone.cur > 0.0f;
+        auto fill = [&](int mul, float shape, float level, const OvertoneGains& gains, bool first)
+        {
+            const float scale = (float)mul;
+            for (int i = 0; i < n; ++i)
+            {
+                const float p = phase[i] * scale;
+                const float value = subShapeFast(p - (float)(int)p, shape) * level;
+                wave[i] = first ? value : wave[i] + value;
+            }
+            if (withTone && level > 0.0f && gains[0] > 0.0f)
+            {
+                for (int i = 0; i < n; ++i)
+                    sub[i] += level * upperBass(phase[i] * scale, gains);
+            }
+        };
+        fill(s1Mul, sub1S.cur, sub1L.cur, tone1, true);
+        if (sub2L.cur > 0.0f) fill(s2Mul, sub2S.cur, sub2L.cur, tone2, false);
+        for (int i = 0; i < n; ++i)
+        {
+            const float bass = fastTanh(wave[i] * drive) * inv + tone.cur * sub[i];
+            sub[i] = bass * 0.36f * env[i] * velGain.cur;
+        }
+    }
+
+    void renderContinuous(int n, FbFmSlice& fs, float* __restrict gainOut, float* __restrict sub, bool subLive) noexcept
+    {
+        float env[32];
+        if (ampEnv.isSteady())
+            std::fill_n(env, n, ampEnv.currentLevel());
+        else
+            for (int i = 0; i < n; ++i) env[i] = ampEnv.getNextSample();
+        if (lpgMode == 1 || lpgMode == 3)
+            for (int i = 0; i < n; ++i) env[i] = vactrolVca.next();
+        lastEnv = env[n-1];
+        for (int i = 0; i < n; ++i) gainOut[i] = env[i] * velGain.cur * 0.5f;
+        if (subLive) renderSub(n, env, sub);
+        else
+        {
+            subPhase += curDSub * n;
+            subPhase -= std::floor(subPhase);
+        }
+
+        if (curFmLive)
+        {
+            float mod[32];
+            if (fmFbR.cur == 0.0f && fmFbR.inc == 0.0f)
+            {
+                phaseRun(fmPhase, curFmDt, mod, n);
+                for (int i = 0; i < n; ++i) mod[i] = fastSin01Unit(mod[i]);
+                fmY2 = n > 1 ? mod[n - 2] : fmY1;
+                fmY1 = mod[n-1];
+            }
+            else
+            {
+                for (int i = 0; i < n; ++i)
+                {
+                    const float ph = (float)(fmPhase + 0.11 * (double)fmFbR.next() * (double)(fmY1 + fmY2));
+                    fmY2 = fmY1;
+                    fmY1 = mod[i] = fastSin01(ph);
+                    fmPhase += curFmDt;
+                    if (fmPhase >= 1.0) fmPhase -= 1.0;
+                }
+            }
+            if (fmIdx.inc == 0.0f && fmEnvAmt.cur == 0.0f && fmEnvAmt.inc == 0.0f)
+            {
+                const double x = std::min(1.25f, fmIdx.cur);
+                const double scale = (12.0 / kTwoPiD) * x * x * curFmKeyGain;
+                fs.tzfmBase[0] = scale * ((double)mod[0] - fmModPrev);
+                for (int i = 1; i < n; ++i)
+                    fs.tzfmBase[i] = scale * ((double)mod[i] - mod[i-1]);
+                fmModPrev = mod[n-1];
+                for (int i = 0; i < n; ++i) fmEnvLevel *= fmEnvMul;
+            }
+            else for (int i = 0; i < n; ++i)
+            {
+                const double x = std::min(1.25f, fmIdx.next() + fmEnvAmt.next() * fmEnvLevel);
+                fmEnvLevel *= fmEnvMul;
+                fs.tzfmBase[i] = (12.0 / kTwoPiD) * x * x * curFmKeyGain * ((double)mod[i] - fmModPrev);
+                fmModPrev = mod[i];
+            }
+        }
+        if (pwBase.inc == 0.0f && pwmDepth.inc == 0.0f && wtL.inc == 0.0f && fs.morphConst)
+        {
+            for (int i = 0; i < n; ++i)
+            {
+                curPwmV += curPwmInc;
+                fs.pwBuf[i] = pwBase.cur + pwmDepth.cur * 0.44f * curPwmV + curDrift * 0.03f;
+            }
+            std::fill_n(fs.wtGainBuf, n, wtL.cur);
+        }
+        else for (int i = 0; i < n; ++i)
+        {
+            curPwmV += curPwmInc;
+            fs.pwBuf[i] = pwBase.next() + pwmDepth.next() * 0.44f * curPwmV + curDrift * 0.03f;
+            fs.wtGainBuf[i] = wtL.next();
+            fs.morphBuf[i] = morph.next();
+        }
+        if (fs.fbFmLive)
+        {
+            for (int i = 0; i < n; ++i)
+            {
+                const float depth = clamp01(fbFmR.next());
+                fs.fbDepthBuf[i] = kFbFmMaxCycles * (double)(depth * depth) * curFbFmKeyGain;
+            }
+        }
+    }
+
     static inline float subShapeFast(float ph, float shape) noexcept
     {
         const float s = fastSin01Unit(ph);
@@ -2223,20 +2335,24 @@ private:
     double subPhase = 0.0, curDt = 0.001, curFmDt = 0.001, curFmKeyGain = 1.0;
     double fbPmPrev = 0.0, curFbFmKeyGain = 1.0;
     float pwmPhase = 0.0f, pwmLfo = 0.0f, curPwmV = 0.0f, curPwmInc = 0.0f, pan = 0.0f, cutTol = 0.0f;
-    float currentNote = 60.0f, targetNote = 60.0f, noteBent = 60.0f, velocity = 1.0f, lastEnv = 0.0f;
-    float glideCoef = 0.0f, glideM = 0.0f, pwmRate = 0.35f, driftAmt = 0.25f, organicAmt = 0.0f, wtTune = 0.0f;
-    float curDrift = 0.0f, curDSub = 0.0f, curWLower = 0.0f, velAmpLast = 0.65f;
+    int glideLeft = 0;
+    double dtStep = 0.0, subStep = 0.0;
+    double currentNote = 60.0, targetNote = 60.0, noteBent = 60.0, glideRate = 0.0, curDSub = 0.0;
+    float velocity = 1.0f, lastEnv = 0.0f;
+    float pwmRate = 0.35f, driftAmt = 0.25f, organicAmt = 0.0f, wtTune = 0.0f;
+    float curDrift = 0.0f, curWLower = 0.0f, velAmpLast = 0.65f;
     float railPitchSens = 1.0f, lastRailPitchSt = 0.0f;
     int curMip = 0, s1Mul = 4, s2Mul = 2, lpgMode = 0;
     bool curFmLive = false, curFbFmLive = false, vactrolStrikePending = false;
-    Ramp sub1L, sub2L, sub1S, sub2S, weight, wtL, morph, pwBase, pwmDepth;
+    Ramp sub1L, sub2L, sub1S, sub2S, weight, tone, wtL, morph, pwBase, pwmDepth;
     Ramp cutA, cutB, resA, resB, fDrive, envAmt, keyTrack, velGain, bend, wtTuneR, spreadPan;
     Ramp fmIdx, fmEnvAmt, fmFbR;
     Ramp lpgDecayR, lpgStrikeR, fbFmR, vactrolVca;
     bool fmOn = false;
     float fmGate = 0.0f, fmGateAlpha = 0.01f, lastFmDecay = -1.0f, lastGlideMs = -1.0f;
     double fmPhase = 0.0, fmModPrev = 0.0;
-    float fmY1 = 0.0f, fmY2 = 0.0f, fmEnvLevel = 0.0f, fmEnvMul = 0.999f, fmRatio = 1.0f, fmKey = 0.0f;
+    float fmY1 = 0.0f, fmY2 = 0.0f, fmEnvLevel = 0.0f, fmEnvMul = 0.999f, fmKey = 0.0f;
+    double fmRatio = 1.0;
     int note = -1, pendingNote = -1, stealPos = 0, stealTotal = 768;
     float pendingVel = 0.0f;
     bool active = false, fresh = true, stealPending = false, pendingOff = false, pendingSnap = false, pendingKill = false;
@@ -2245,7 +2361,7 @@ private:
 //==============================================================================
 /** 16-voice poly / mono / legato voice manager with portable SoA SIMD
    dual-ladder filtering, fixed-cadence odd-block-invariant modulation, smooth
-   polyphonic headroom scaling, and raised-cosine de-click voice stealing. */
+   polyphonic headroom scaling, and quintic de-click voice stealing. */
 class VoiceManager
 {
 public:
@@ -2350,9 +2466,10 @@ public:
         }
     }
 
-    void noteOn(int note, float vel)
+    // Return the actual lane so MPE and voice ownership cannot disagree on a steal.
+    int noteOn(int note, float vel)
     {
-        if (note < 0 || note >= 128) return;
+        if (note < 0 || note >= 128) return -1;
         pushNote(note);
         sustained[note] = false;
         noteVel[note] = vel;
@@ -2374,20 +2491,31 @@ public:
                         break;
                     }
             if (!target)
-            { // steal: prefer released voices, then the oldest
-                uint32_t best = 0;
+            {
+                // Prefer quiet releases, then sustained notes, then held keys.
+                // Protect new attacks and pending handoffs in each group.
+                auto cost = [this](const Voice& v)
+                {
+                    const int group = !v.gateHeld ? 0 : (sustained[v.getNote()] ? 1 : 2);
+                    // A second note in the same chord must not evict an
+                    // already reserved lane while another lane is available.
+                    return (v.handingOff() ? 16.0f : 0.0f) + 4.0f * (float)group + (v.isAttacking() ? 2.0f : 0.0f)
+                           + v.envLevel() * (0.5f + 0.5f * v.getVelocity());
+                };
+                float best = 0.0f;
                 for (auto& v : voices)
                 {
-                    const uint32_t score = v.age + (v.gateHeld ? 0u : 100000000u);
-                    if (!target || score > best)
+                    const float score = cost(v);
+                    if (!target || score < best || (score <= best && v.age > target->age))
                     {
-                        target = &v;
                         best = score;
+                        target = &v;
                     }
                 }
             }
             target->start(note, vel, true, false);
             target->gateHeld = true;
+            return (int)(target - voices.data());
         }
         else
         {
@@ -2395,6 +2523,7 @@ public:
             const bool legato = mode == 2 && stackSize > 1 && v.isActive();
             v.start(note, vel, !legato, false);
             v.gateHeld = true;
+            return 0;
         }
     }
 
@@ -2434,6 +2563,10 @@ public:
         bool anyLpgFilter = false;
         bool anyFbFilter = false;
         bool anyFbFm = false;
+        // Consecutive voices with the same resonance and drive share the
+        // same loop normalisation. Sag and cutoff remain per note.
+        float prevA = -1.0f, prevB = -1.0f, prevDrive = -1.0f;
+        double neutralA = 0.0, neutralB = 0.0, mkA = 1.0, mkB = 1.0;
         for (int v = 0; v < kVoices; ++v)
         {
             auto& voice = voices[(size_t)v];
@@ -2478,10 +2611,18 @@ public:
                     lastCutB[v] = cB;
                     cachedGB[v] = LadderBank<kVoices>::coefGD((double)cB, (double)osr);
                 }
-                double gA = cachedGA[v], kA = 4.3 * (double)rA;
-                double gB = cachedGB[v], kB = 4.3 * (double)rB;
-                const double mkA = LadderBank<kVoices>::driveNeutral(kA, (double)drive);
-                const double mkB = LadderBank<kVoices>::driveNeutral(kB, (double)drive);
+                if (!juce::exactlyEqual(prevDrive, drive) || !juce::exactlyEqual(prevA, rA) || !juce::exactlyEqual(prevB, rB))
+                {
+                    prevDrive = drive;
+                    prevA = rA;
+                    prevB = rB;
+                    neutralA = 4.3 * rA;
+                    neutralB = 4.3 * rB;
+                    mkA = LadderBank<kVoices>::driveNeutral(neutralA, drive);
+                    mkB = LadderBank<kVoices>::driveNeutral(neutralB, drive);
+                }
+                double gA = cachedGA[v], kA = neutralA;
+                double gB = cachedGB[v], kB = neutralB;
                 ladA.applyBiasSag(v, gA, kA);
                 ladB.applyBiasSag(v, gB, kB);
                 ladA.setLane(v, gA, kA, (double)drive, ctrlSpanOs, snap, mkA);
@@ -2511,7 +2652,7 @@ public:
         if (isCtrlTick || newMask != 0u)
             updatePolyGain(activeMask, newMask, envSum, loadSum, ctrlSpanOs, isCtrlTick);
 
-        alignas(32) float osc[kVoices][kSub];
+        alignas(32) float osc[kVoices][kSub]{}; // vectorised ladders also read inactive lanes
         alignas(32) float gain[kVoices][kSub];
         alignas(32) float vsub[kVoices][kSub];
         alignas(32) float outA[kVoices][kSub];
@@ -2822,6 +2963,7 @@ public:
         return false;
     }
     bool voiceActive(int v) const noexcept { return voices[(size_t)v].isActive(); }
+    bool voiceHandingOff(int v) const noexcept { return voices[(size_t)v].handingOff(); }
     float voiceVelocity(int v) const noexcept { return voices[(size_t)v].getVelocity(); }
 
 private:

@@ -151,6 +151,7 @@ HoverInfo describeParam (const VesselProcessor* proc, int pid)
         case sub2_level:    body = "Controls the output level of the secondary deeper sub oscillator."; break;
         case sub1_shape:    body = "Morphs Sub 1 smoothly from pure sine through triangle to warm saturated harmonics."; break;
         case sub2_shape:    body = "Morphs Sub 2 smoothly from pure sine through triangle to warm saturated harmonics."; break;
+        case sub_tone:      body = "Adds phase-locked harmonics above the sub so deep notes carry on smaller speakers. Rolls off above 600 Hz."; break;
         case sub_weight:    body = "Adds soft low-end saturation density to thicken the combined sub oscillators."; break;
         case sub_send:      body = "Blends how much Sub feeds into Ruin distortion versus staying cleanly parallel until after BitCrusher."; break;
 
@@ -212,7 +213,7 @@ HoverInfo describeParam (const VesselProcessor* proc, int pid)
 
         // VOICE
         case voice_mode:    body = "Poly plays up to 16 voices; Mono retriggers a single voice; Legato glides smoothly across overlapping notes."; break;
-        case glide:         body = "Sets portamento pitch-glide time between notes in milliseconds."; break;
+        case glide:         body = "Time in milliseconds for a legato slide to cover 99% of the interval."; break;
         case amp_a:         body = "Controls how quickly note volume rises after key press (analog RC attack curve)."; break;
         case amp_d:         body = "Controls how quickly note volume falls from peak down to the Sustain level."; break;
         case amp_s:         body = "Sets the held amplitude level while a key remains pressed."; break;
@@ -223,7 +224,7 @@ HoverInfo describeParam (const VesselProcessor* proc, int pid)
         case pre_pivot:     body = "Sets the fulcrum frequency in Hz around which Pre Tilt boosts one side and cuts the other."; break;
         case post_tilt:     body = "Re-balances lows vs. highs immediately after Tube saturation inside the oversampled Ruin core."; break;
         case post_pivot:    body = "Sets the fulcrum frequency in Hz for Post Tilt tone shaping."; break;
-        case tube_on:       body = "Enables 4x oversampled anti-aliased asymmetric vacuum-tube saturation."; break;
+        case tube_on:       body = "Enables anti-aliased vacuum-tube saturation at 8x below 88.2 kHz and 4x at higher rates."; break;
         case tube_mode:     body = "Switches tube topology: Triode (warm even harmonics), Pentode (edgy crunch), or Starved (sagging fuzz)."; break;
         case tube_drive:    body = "Pushes input gain into the tube shaper for smooth warmth up to heavy saturation."; break;
         case tube_bias:     body = "Offsets the DC operating point of the tube stage to add asymmetric even-order harmonics."; break;
@@ -237,15 +238,15 @@ HoverInfo describeParam (const VesselProcessor* proc, int pid)
         case crush_on:      body = "Enables bit-depth quantization and sample-rate reduction with pre/post anti-aliasing filters."; break;
         case crush_bits:    body = "Reduces signal resolution down to 1-bit lo-fi crunch and quantization noise."; break;
         case crush_rate:    body = "Lowers the sample-and-hold clock frequency for gritty aliasing and digital ring."; break;
-        case crush_pre:     body = "Rolls off highs before sample-rate reduction to tame harsh fold-back aliasing."; break;
-        case crush_post:    body = "Smooths stair-stepped highs after crushing for warm vintage sampler grit."; break;
+        case crush_pre:     body = "Filters the input and interpolates between samples at uneven clock rates. Turn both filters down for raw steps."; break;
+        case crush_post:    body = "Softens the edge of each held sample and filters out high-frequency images."; break;
         case crush_mix:     body = "Blends the crushed lo-fi signal with the clean signal."; break;
         case vhs_on:        body = "Enables vintage VHS tape pitch instability, flutter, dropout wear, and oxide roll-off."; break;
         case vhs_wow:       body = "Adds slow cyclic pitch warble like a stretched capstan belt."; break;
         case vhs_flutter:   body = "Adds faster high-frequency tape transport shimmer and pitch wobble."; break;
         case vhs_drift:     body = "Adds organic random speed wandering across left and right channels."; break;
         case vhs_rate:      body = "Sets the main cyclic speed of the VHS wow modulation in Hz."; break;
-        case vhs_age:       body = "Darkens high frequencies and adds subtle worn-oxide dropouts and tape patina."; break;
+        case vhs_age:       body = "Saturates the body and softens bright peaks separately at 4×. Higher settings add oxide loss and dropouts."; break;
         case tape_mode:     body = "Triggers realistic tape-deck spin-up on note-on, spin-down on release, or both."; break;
         case tape_start:    body = "Sets how long the capstan motor takes to accelerate up to normal pitch."; break;
         case tape_stop:     body = "Sets how long the tape deck takes to brake down to a full pitch stop."; break;
@@ -295,7 +296,7 @@ HoverInfo describeParam (const VesselProcessor* proc, int pid)
 
         // IV · SPACE
         case z_on:          body = "Enables front-to-back Z-axis micro-delay and psychoacoustic distance placement."; break;
-        case z_depth:       body = "Moves the sound behind the speakers (negative) or close and forward in front (positive)."; break;
+        case z_depth:       body = "Turn left for distance and reflections or right for presence. The centre leaves the signal unchanged."; break;
         case conv_on:       body = "Enables the impulse-response convolution body for gritty rooms, pipes, speakers, or custom IRs."; break;
         case conv_ir:       body = "Chooses a built-in acoustic cabinet/room impulse response or your loaded User IR file."; break;
         case conv_size:     body = "Resamples the impulse response shorter or longer to shrink or stretch the physical space."; break;
@@ -337,6 +338,7 @@ HoverInfo describeParam (const VesselProcessor* proc, int pid)
         case exc_freq:      body = "Sets the high-pass cutoff above which the harmonic exciter generates extra upper harmonics."; break;
         case exc_amount:    body = "How much of the exciter's added harmonics goes into the output."; break;
         case exc_harm:      body = "Drives the exciter shaper harder for brighter, more aggressive upper-harmonic bite."; break;
+        case v2_peak_guard: body = "With Clipper on, ease loud attacks and overlapping notes down together before they hit the clipper. Switch off to drive the clipper directly."; break;
         case clip_on:       body = "Enables the 4x oversampled ADAA2 master clipper and true-peak ceiling limiter."; break;
         case clip_ceiling:  body = "Sets the maximum output peak ceiling in dBFS enforced by the master clipper and limiter."; break;
         case out_gain:      body = "Master output trim feeding the final clipper stage (-24 to +12 dB)."; break;
@@ -349,6 +351,18 @@ HoverInfo describeParam (const VesselProcessor* proc, int pid)
         case v2_organic_amt:body = "Adds subtle per-voice 1/f analog pitch and filter component drift (bass-locked below 120 Hz)."; break;
         case v2_organic_floor: body = "Blends a quiet analog thermal noise floor into the output bus."; break;
         case v2_organic_mono:  body = "Anchors frequencies below 120 Hz to phase-coherent mono in the organic bus."; break;
+        case v2_vel_curve:  body = "Shapes incoming key velocity before the amp and modulation routes. Fixed evens out all strikes."; break;
+        case v2_pb_range:   body = "Sets the global pitch wheel range in semitones."; break;
+        case v2_mpe_on:     body = "Enable independent bend, pressure and slide on MPE member channels. Regular polyphonic aftertouch works with this off."; break;
+        case v2_mpe_bend:   body = "Match the pitch bend range of individual notes to your MPE controller."; break;
+        case v2_slide_dest1: case v2_slide_dest2: case v2_slide_amt1: case v2_slide_amt2:
+            body = "Route slide (CC 74) to a parameter. Voice destinations can follow individual MPE notes."; break;
+        case v2_breath_dest1: case v2_breath_dest2: case v2_breath_amt1: case v2_breath_amt2:
+            body = "Use breath (CC 2) to shape a phrase. Negative depth reverses the movement."; break;
+        case v2_xy_x_dest1: case v2_xy_x_dest2: case v2_xy_x_amt1: case v2_xy_x_amt2:
+            body = "Set what changes when the pad moves left or right. Centre applies no offset."; break;
+        case v2_xy_y_dest1: case v2_xy_y_dest2: case v2_xy_y_amt1: case v2_xy_y_amt2:
+            body = "Set what changes when the pad moves down or up. Centre applies no offset."; break;
         case v2_tex_mode:   body = "Selects the procedural texture generator character (Tape Air, Sub Weight, or Metal Exciter)."; break;
         case v2_tex_mix:    body = "Blends the procedural texture layer into the pre-bus."; break;
         case v2_tex_tone:   body = "Shapes brightness of the procedural texture layer."; break;
@@ -389,7 +403,7 @@ HoverInfo describeModule (const juce::String& t)
     if (k == "fm")          return { mTitle ("FM", "27"), "Through-zero sine phase modulator that bends the Wavetable oscillator's phase. Requires Wavetable to be enabled.", {} };
     if (k == "voice")       return { "Voice & Amp", "Sets poly/mono/legato allocation, glide time, and the main analog RC amplitude envelope.", {} };
     if (k == "tilt")        return { mTitle ("Tilt", "15"), "Pre- and post-saturation tilt EQs that shift spectral weight entering and leaving the Tube stage.", {} };
-    if (k == "tube")        return { mTitle ("Tube", "06"), "4x oversampled anti-aliased tube saturation with Triode, Pentode, and Starved topologies.", {} };
+    if (k == "tube")        return { mTitle ("Tube", "06"), "Up to 8x oversampled anti-aliased tube saturation with Triode, Pentode, and Starved topologies.", {} };
     if (k == "bias")        return { mTitle ("Bias", "10"), "Stateful magnetic hysteresis tape saturation and dynamic voltage-sag compression.", {} };
     if (k == "crush")       return { mTitle ("Crush", "09"), "Bit-depth and sample-rate reduction with pre/post tone filtering for vintage digital grit.", {} };
     if (k == "vhs")         return { mTitle ("VHS", "07"), "Analog tape transport wow, flutter, stereo drift, and worn-oxide age roll-off.", {} };
@@ -400,6 +414,11 @@ HoverInfo describeModule (const juce::String& t)
     if (k == "vox")         return { mTitle ("Vox", "14"), "Morphing vocal vowel formant bank paired with resonant wooden cello-body filtering.", {} };
     if (k == "resonator")   return { mTitle ("Resonator", "26"), "Physical-modeling acoustic resonator with waveguide (String, Tube) and modal (Bell, Bar, Plate, Bowl, Gong) bodies.", {} };
     if (k == "z-depth")     return { mTitle ("Z-Depth", "18"), "A short delay that moves the sound toward you or further back.", {} };
+    if (k == "xy pad")      return { t, "Perform two gestures at once. Each axis controls two destinations.", {} };
+    if (k == "midi")        return { t, "Set the keyboard response, MPE range and continuous controller assignments.", {} };
+    if (k == "texture")     return { t, "Blend in a texture, change the drift of the voices or make the power rail respond to chords.", {} };
+    if (k == "shape")       return { t, "Shape the attack with a low-pass gate, ladder feedback and phase dispersion.", {} };
+    if (k == "chorus")      return { t, "Choose a bucket-brigade chorus voice and bring it in with Mix.", {} };
     if (k == "body")        return { mTitle ("Body", "17"), "Convolution engine with built-in gritty acoustic spaces plus custom WAV/AIFF/FLAC impulse-response loading.", {} };
     if (k == "black hole")  return { mTitle ("Black Hole", "16"), "Large modulated reverb with decays up to 60 seconds and an infinite hold.", {} };
     if (k == "haas")        return { mTitle ("Haas", "19"), "Mono-safe side-channel micro-delay widener that expands stereo width above a chosen bass crossover.", {} };

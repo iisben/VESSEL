@@ -29,6 +29,6 @@ MIDI Learn and window settings are saved in:
 Notes
 -----
 - Needs macOS 11 or later.
-- The 379 wavetables and the 100 factory presets are inside each plug-in and the app.
+- The 379 wavetables and the 250 factory presets are inside each plug-in and the app.
 - The builds are ad-hoc signed. If Gatekeeper blocks VESSEL.app, right-click it and choose Open,
   or run: xattr -dr com.apple.quarantine <path to the bundle>

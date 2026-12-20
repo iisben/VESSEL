@@ -97,6 +97,11 @@ void VesselProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     voices.prepare (fs);
     voiceOs = std::make_unique<juce::dsp::Oversampling<float>> (3, (size_t) VoiceManager::kOsLog2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, false);
     voiceOs->initProcessing ((size_t) kChunk);
+    // Voices generate directly at 4x. Get the final stage buffer once, after
+    // allocation. JUCE keeps this storage through reset and downsampling.
+    std::array<float, kChunk> zeros {};
+    float* silent[3] { zeros.data(), zeros.data(), zeros.data() };
+    voiceScratch = voiceOs->processSamplesUp (juce::dsp::AudioBlock<float> (silent, 3, kChunk));
     voiceOs->reset();
 
     drone.prepare (fs);
@@ -182,14 +187,16 @@ void VesselProcessor::setQaDeterministicSeed (uint32_t seed) noexcept
 
 void VesselProcessor::resetExpressionState() noexcept
 {
-    mwRaw = atRaw = velRaw = mwS = atS = velS = 0.0f;
+    mwRaw = velRaw = mwS = velS = 0.0f;
+    atRaw = atS = activeMaxPressS = 0.0;
     bendNormRaw = bendNormS = 0.0f;
-    breathRaw = breathS = slideRaw = slideS = activeMaxPressS = 0.0f;
+    breathRaw = breathS = slideRaw = slideS = 0.0f;
     keyHoldAccum = 0.0f;
     sustainHeld = false;
     polyPressSeen = false;
     for (auto& c : mpeCh) c = MpeChannelState {};
     for (auto& ve : voiceExpr) ve = VoiceExprState {};
+    for (auto& ve : monoExpr) ve = VoiceExprState {};
 }
 
 /** Fresh start (prepare, state load): smoothers and bypass fades jump to the current values. */
@@ -240,7 +247,13 @@ void VesselProcessor::handleMidi (const juce::MidiMessage& m)
     {
         if (! voices.anyHeld()) { resonator.monoRelease(); resMonoNote = -1; return; }
         const int back = voices.lastHeld();
-        if (back >= 0 && back != resMonoNote) { resonator.monoNote (back, velRaw, vm == 1); resMonoNote = back; }
+        if (back >= 0 && back != resMonoNote)
+        {
+            if (monoExpr[(size_t) back].note == back)
+                voiceExpr[0] = monoExpr[(size_t) back];
+            resonator.monoNote (back, velRaw, vm == 1);
+            resMonoNote = back;
+        }
     };
 
     const int ch = juce::jlimit (1, 16, m.getChannel());
@@ -257,27 +270,9 @@ void VesselProcessor::handleMidi (const juce::MidiMessage& m)
         for (int v = 0; v < VoiceManager::kVoices; ++v)
             if (! voices.voiceActive (v)) { voiceExpr[(size_t) v].gateHeld = false; voiceExpr[(size_t) v].note = -1; }
 
-        int targetIdx = 0;
-        if (vm == 0)
-        {
-            targetIdx = -1;
-            for (int v = 0; v < VoiceManager::kVoices; ++v)
-                if (voices.voiceActive (v) && voiceExpr[(size_t) v].note == note) { targetIdx = v; break; }
-            if (targetIdx < 0)
-                for (int v = 0; v < VoiceManager::kVoices; ++v)
-                    if (! voices.voiceActive (v)) { targetIdx = v; break; }
-            if (targetIdx < 0)
-            {
-                uint32_t best = 0;
-                for (int v = 0; v < VoiceManager::kVoices; ++v)
-                {
-                    const uint32_t score = voiceExpr[(size_t) v].age + (voiceExpr[(size_t) v].gateHeld ? 0u : 100000000u);
-                    if (targetIdx < 0 || score > best) { targetIdx = v; best = score; }
-                }
-            }
-        }
-
-        voices.noteOn (note, shapedVel);
+        if (vm != 0 && voiceExpr[0].gateHeld && voiceExpr[0].note >= 0)
+            monoExpr[(size_t) voiceExpr[0].note] = voiceExpr[0];
+        const int targetIdx = voices.noteOn (note, shapedVel);
 
         if (targetIdx >= 0 && targetIdx < VoiceManager::kVoices)
         {
@@ -286,9 +281,10 @@ void VesselProcessor::handleMidi (const juce::MidiMessage& m)
             ve.channel = ch;
             ve.gateHeld = true;
             ve.latched = false;
-            ve.age = 0;
+            ve.hasPolyPressure = false;
             ve.polyPressRaw = 0.0f;
             ve.polyPressS = 0.0f;
+            if (vm != 0) monoExpr[(size_t) note] = ve;
             if (isMpeMember)
             {
                 auto& mc = mpeCh[(size_t) ch];
@@ -396,19 +392,25 @@ void VesselProcessor::handleMidi (const juce::MidiMessage& m)
     }
     else if (m.isChannelPressure())
     {
-        const float val = (float) m.getChannelPressureValue() / 127.0f;
+        const double val = (double) m.getChannelPressureValue() / 127.0;
         if (isMpeMember) mpeCh[(size_t) ch].pressRaw = val;
         else atRaw = val;
     }
     else if (m.isAftertouch())
     {
         const int note = m.getNoteNumber();
-        const float val = (float) m.getAfterTouchValue() / 127.0f;
-        polyPressSeen = true;
-        bool matched = false;
+        const double val = (double) m.getAfterTouchValue() / 127.0;
         for (int v = 0; v < VoiceManager::kVoices; ++v)
-            if (voices.voiceActive (v) && voiceExpr[(size_t) v].note == note) { voiceExpr[(size_t) v].polyPressRaw = val; matched = true; }
-        if (! matched) atRaw = val;
+        {
+            auto& ve = voiceExpr[(size_t) v];
+            if (! voices.voiceActive (v) || ve.channel != ch || ve.note != note || ! ve.gateHeld) continue;
+            // An explicit zero overrides channel pressure. Start at the previous
+            // effective pressure so the first independent gesture cannot step.
+            if (! ve.hasPolyPressure)
+                ve.polyPressS = isMpeMember ? std::max (atS, mpeCh[(size_t) ch].pressS) : atS;
+            ve.polyPressRaw = val;
+            ve.hasPolyPressure = polyPressSeen = true;
+        }
     }
     else if (m.isResetAllControllers()) { resetExpressionState(); }
 }
@@ -495,7 +497,11 @@ void VesselProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     if (n > 0)
         for (int c = getTotalNumInputChannels(); c < buffer.getNumChannels(); ++c) buffer.clear (c, 0, n);
 
-    auto renderSpan = [&] (int from, int to)
+    // Continuous expression is consumed by the 8-sample smoothing clock.
+    // Feed that clock directly so a pressure sweep does not fragment the
+    // voice oversampler, convolution and complete FX chain per MIDI event.
+    auto expression = midi.begin();
+    auto renderSpan = [&] (int from, int to, juce::MidiBufferIterator limit)
     {
         int p = from;
         while (p < to)
@@ -503,20 +509,35 @@ void VesselProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
             const bool isBusTick = (busRem == 0);
             if (isBusTick) busRem = kChunk;
             const int len = std::min (busRem, to - p);
-            renderChunk (buffer, p, len, isBusTick, kChunk);
+            renderChunk (buffer, p, len, isBusTick, kChunk, expression, limit);
             busRem -= len;
             p += len;
         }
+        // Preserve event order before notes, pedals and the next block,
+        // including events after the final control tick of this span.
+        while (expression != limit) handleMidi ((*expression++).getMessage());
     };
 
     int pos = 0;
-    for (const auto meta : midi)
+    for (auto it = midi.begin(); it != midi.end(); ++it)
     {
-        const int at = juce::jlimit (0, std::max (0, n), meta.samplePosition);
-        if (pos < at) { renderSpan (pos, at); pos = at; }
-        handleMidi (meta.getMessage());
+        const auto meta = *it;
+        const int status = meta.numBytes > 0 ? meta.data[0] & 0xf0 : 0;
+        if ((meta.numBytes == 3 && (status == 0xa0 || status == 0xe0))
+            || (meta.numBytes == 2 && status == 0xd0)
+            || (meta.numBytes == 3 && status == 0xb0
+                && (meta.data[1] == 1 || meta.data[1] == 2 || meta.data[1] == 74)))
+            continue;
+        const int at = juce::jlimit (pos, n, meta.samplePosition);
+        renderSpan (pos, at, it);
+        pos = at;
+        // Long system messages have no mapping and materialising a SysEx
+        // MidiMessage here would allocate on the render thread.
+        if (meta.numBytes > 0 && meta.numBytes <= 3) handleMidi (meta.getMessage());
+        expression = it;
+        ++expression;
     }
-    if (pos < n) renderSpan (pos, n);
+    renderSpan (pos, n, midi.end());
 
     if (n <= 0) return;
 
@@ -531,7 +552,7 @@ void VesselProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     telemetry.followerEnv = follower.lastEnv();
     telemetry.tapeSpeed = tape.speedForDisplay();
     telemetry.grainLooping = granular.isLooping();
-    telemetry.modWheel = mwS; telemetry.aftertouch = std::max (atS, activeMaxPressS); telemetry.velocity = velS;
+    telemetry.modWheel = mwS; telemetry.aftertouch = (float) std::max (atS, activeMaxPressS); telemetry.velocity = velS;
     telemetry.breath = breathS; telemetry.slide = slideS;
     telemetry.xyX = pv (v2_xy_x); telemetry.xyY = pv (v2_xy_y);
     telemetry.mpeActive = pb (v2_mpe_on);
@@ -546,11 +567,11 @@ void VesselProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
             {
                 const auto& ve = voiceExpr[(size_t) v];
                 if (ve.gateHeld) ++held;
-                float vp = ve.polyPressS;
+                float vp = (float) ve.polyPressS;
                 if (mpeOnNow)
                 {
-                    const float mp = ve.latched ? ve.latchedPress : mpeCh[(size_t) juce::jlimit (1, 16, ve.channel)].pressS;
-                    vp = std::max (vp, mp);
+                    const double mp = ve.latched ? ve.latchedPress : mpeCh[(size_t) juce::jlimit (1, 16, ve.channel)].pressS;
+                    vp = std::max (vp, (float) mp);
                 }
                 polyPressPeak = std::max (polyPressPeak, vp);
                 polyPressEnergy += vp;
@@ -567,7 +588,7 @@ void VesselProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
         {
             keyHoldAccum = flushDenormal (keyHoldAccum * std::exp (-dt / 0.68f));
         }
-        const float combinedTouch = std::clamp (std::max ({ atS, polyPressPeak, std::min (1.0f, polyPressEnergy * 0.65f) }), 0.0f, 1.0f);
+        const float combinedTouch = std::clamp (std::max ({ (float) atS, polyPressPeak, std::min (1.0f, polyPressEnergy * 0.65f) }), 0.0f, 1.0f);
         telemetry.heldCount.store (held, std::memory_order_relaxed);
         telemetry.keyHold.store (keyHoldAccum, std::memory_order_relaxed);
         telemetry.polyTouch.store (combinedTouch, std::memory_order_relaxed);
@@ -603,16 +624,17 @@ void VesselProcessor::smoothControls (int n)
         b = smoothed[(size_t) i] ? target + a * (b - target) : target;
     }
 
-    const float e = std::exp (-(float) n / (0.012f * (float) sr));   // expression: 12 ms (aftertouch is often 7-bit)
+    const double pressureRetain = std::exp (-(double) n / (0.012 * sr));
+    const float e = (float) pressureRetain;   // expression: 12 ms (aftertouch is often 7-bit)
     mwS       = mwRaw       + e * (mwS       - mwRaw);
-    atS       = atRaw       + e * (atS       - atRaw);
+    atS       = atRaw       + pressureRetain * (atS       - atRaw);
     velS      = velRaw      + e * (velS      - velRaw);
     bendNormS = bendNormRaw + e * (bendNormS - bendNormRaw);
     breathS   = breathRaw   + e * (breathS   - breathRaw);
     slideS    = slideRaw    + e * (slideS    - slideRaw);
 
     const bool mpeOn = pb (v2_mpe_on);
-    float maxPress = atS;
+    double maxPress = atS;
     if (mpeOn)
     {
         for (int ch = 1; ch <= 16; ++ch)
@@ -620,7 +642,7 @@ void VesselProcessor::smoothControls (int n)
             auto& mc = mpeCh[(size_t) ch];
             mc.bendS  = mc.bendRaw  + e * (mc.bendS  - mc.bendRaw);
             mc.slideS = mc.slideRaw + e * (mc.slideS - mc.slideRaw);
-            mc.pressS = mc.pressRaw + e * (mc.pressS - mc.pressRaw);
+            mc.pressS = mc.pressRaw + pressureRetain * (mc.pressS - mc.pressRaw);
         }
     }
     if (polyPressSeen || mpeOn)
@@ -628,13 +650,13 @@ void VesselProcessor::smoothControls (int n)
         for (int v = 0; v < VoiceManager::kVoices; ++v)
         {
             auto& ve = voiceExpr[(size_t) v];
-            if (polyPressSeen) ve.polyPressS = ve.polyPressRaw + e * (ve.polyPressS - ve.polyPressRaw);
+            if (polyPressSeen) ve.polyPressS = ve.polyPressRaw + pressureRetain * (ve.polyPressS - ve.polyPressRaw);
             if (voices.voiceActive (v))
             {
                 maxPress = std::max (maxPress, ve.polyPressS);
                 if (mpeOn)
                 {
-                    const float mp = ve.latched ? ve.latchedPress : mpeCh[(size_t) juce::jlimit (1, 16, ve.channel)].pressS;
+                    const double mp = ve.latched ? ve.latchedPress : mpeCh[(size_t) juce::jlimit (1, 16, ve.channel)].pressS;
                     maxPress = std::max (maxPress, mp);
                 }
             }
@@ -651,7 +673,7 @@ bool isVoiceParam (int pid)
 {
     switch (pid)
     {
-        case sub1_level: case sub2_level: case sub1_shape: case sub2_shape: case sub_weight:
+        case sub1_level: case sub2_level: case sub1_shape: case sub2_shape: case sub_weight: case sub_tone:
         case wt_level: case wt_morph: case wt_pw: case wt_pwm: case wt_pwm_rate: case wt_fine: case wt_drift:
         case flt_a_cut: case flt_a_res: case flt_b_cut: case flt_b_res: case flt_drive: case flt_env: case flt_key:
         case fm_fine: case fm_index: case fm_feedback: case fm_env: case fm_decay: case fm_key:
@@ -669,6 +691,7 @@ void setVoiceField (VoiceParams& v, int pid, float x, float tuneWithoutFine)
     {
         case sub1_level: v.sub1Level = x; break;    case sub2_level: v.sub2Level = x; break;
         case sub1_shape: v.sub1Shape = x; break;    case sub2_shape: v.sub2Shape = x; break;
+        case sub_tone: v.subTone = x; break;
         case sub_weight: v.subWeight = x; break;    case wt_level:   v.wtLevel = x; break;
         case wt_morph:   v.morph = x; break;        case wt_pw:      v.pw = x; break;
         case wt_pwm:     v.pwm = x; break;          case wt_pwm_rate: v.pwmRate = x; break;
@@ -712,7 +735,7 @@ void VesselProcessor::applyExpression()
             if (! isVoiceParam (dest)) mod[(size_t) dest] += amt * velS;
         }
         else if (s < 4) mod[(size_t) dest] += amt * mwS;
-        else if (! isVoiceParam (dest)) mod[(size_t) dest] += amt * std::max (atS, activeMaxPressS);
+        else if (! isVoiceParam (dest)) mod[(size_t) dest] += amt * (float) std::max (atS, activeMaxPressS);
     }
     if (slideS > 1.0e-5f)
     {
@@ -819,6 +842,7 @@ void VesselProcessor::buildVoiceParams()
     vp.sub1Level = pv (sub1_level); vp.sub2Level = pv (sub2_level);
     vp.sub1Shape = pv (sub1_shape); vp.sub2Shape = pv (sub2_shape);
     vp.subWeight = pv (sub_weight);
+    vp.subTone = pv (sub_tone);
     vp.wtOn = pb (wt_on);
     vp.wtLevel = pv (wt_level); vp.morph = pv (wt_morph); vp.pw = pv (wt_pw);
     vp.pwm = pv (wt_pwm); vp.pwmRate = pv (wt_pwm_rate);
@@ -863,26 +887,32 @@ void VesselProcessor::buildVoiceParams()
             routes[numRoutes++] = { dSl, pv (slideAmtPid (s)), 2 };
     }
 
+    // The shared rail reads lane zero even when that voice is idle.
+    voiceParams[0].railSag = vp.railSag;
+    voiceParams[0].railTimeMs = vp.railTimeMs;
     for (int v = 0; v < VoiceManager::kVoices; ++v)
     {
+        // The old note still sounds during the steal ramp. Keep its last
+        // controls until the replacement takes over, especially MPE pitch
+        // and per-key cutoff. An idle lane gets a full update on note-on.
+        if (! voices.voiceActive (v) || voices.voiceHandingOff (v)) continue;
         auto& p = voiceParams[(size_t) v];
         p = vp;
-        if (! voices.voiceActive (v)) continue;
 
         const auto& ve = voiceExpr[(size_t) v];
         const int vCh = juce::jlimit (1, 16, ve.channel);
         const bool memberVoice = mpeOn && (vCh != mpeMasterChannel);
 
         float voiceBendSt = globalBendSt;
-        float voicePress = std::max (atS, ve.polyPressS);
+        float voicePress = (float) (ve.hasPolyPressure ? ve.polyPressS : atS);
         float voiceSlide = slideS;
         if (memberVoice)
         {
             const float bNorm = ve.latched ? ve.latchedBend  : mpeCh[(size_t) vCh].bendS;
-            const float pNorm = ve.latched ? ve.latchedPress : mpeCh[(size_t) vCh].pressS;
+            const float pNorm = (float) (ve.latched ? ve.latchedPress : mpeCh[(size_t) vCh].pressS);
             const float sNorm = ve.latched ? ve.latchedSlide : mpeCh[(size_t) vCh].slideS;
             voiceBendSt += bNorm * mpeBendRange;
-            voicePress = std::max (voicePress, pNorm);
+            if (! ve.hasPolyPressure) voicePress = std::max (voicePress, pNorm);
             voiceSlide = sNorm;
         }
         p.bend = voiceBendSt;
@@ -921,7 +951,8 @@ void VesselProcessor::faded (BypassFade& f, bool on, int n, Fn&& process)
     }
 }
 
-void VesselProcessor::renderChunk (juce::AudioBuffer<float>& io, int start, int n, bool isBusTick, int busSpan)
+void VesselProcessor::renderChunk (juce::AudioBuffer<float>& io, int start, int n, bool isBusTick, int busSpan,
+                      juce::MidiBufferIterator& expression, juce::MidiBufferIterator limit)
 {
     const float fs = (float) sr;
     voices.setMode (pc (voice_mode));
@@ -934,12 +965,9 @@ void VesselProcessor::renderChunk (juce::AudioBuffer<float>& io, int start, int 
     const bool runVoiceOs = ! voiceOsIdle;
 
     float* upBodyL = nullptr; float* upBodyR = nullptr; float* upSub = nullptr;
-    juce::dsp::AudioBlock<float> upBlock;
     if (runVoiceOs)
     {
-        float* zc[3] { zeros.data(), zeros.data(), zeros.data() };
-        juce::dsp::AudioBlock<float> zin (zc, 3, (size_t) n);
-        upBlock = voiceOs->processSamplesUp (zin);
+        auto upBlock = voiceScratch.getSubBlock (0, (size_t) n * VoiceManager::kOs);
         upBlock.clear();
         upBodyL = upBlock.getChannelPointer (0);
         upBodyR = upBlock.getChannelPointer (1);
@@ -955,6 +983,8 @@ void VesselProcessor::renderChunk (juce::AudioBuffer<float>& io, int start, int 
 
         if (isCtrlTick)
         {
+            while (expression != limit && (*expression).samplePosition <= start + subPos)
+                handleMidi ((*expression++).getMessage());
             const double ppqNow = ppqBlock + (double) (start + subPos + kControlStep) / sr * bpm / 60.0;
             smoothControls (kControlStep);
 
@@ -1007,11 +1037,9 @@ void VesselProcessor::renderChunk (juce::AudioBuffer<float>& io, int start, int 
                 const int osLen = subLen * VoiceManager::kOs;
                 voices.renderSlice (upBodyL + osOff, upBodyR + osOff, upSub + osOff, osLen,
                                     voiceParams, pb (flt_on), pc (flt_route), isCtrlTick, kControlStep * VoiceManager::kOs);
-                const uint32_t baseSamples = (uint32_t) std::max (1, subLen);
                 for (int v = 0; v < VoiceManager::kVoices; ++v)
                 {
-                    if (voices.voiceActive (v)) voiceExpr[(size_t) v].age += baseSamples;
-                    else { voiceExpr[(size_t) v].gateHeld = false; voiceExpr[(size_t) v].note = -1; }
+                    if (! voices.voiceActive (v)) { voiceExpr[(size_t) v].gateHeld = false; voiceExpr[(size_t) v].note = -1; }
                 }
             }
             else
@@ -1142,7 +1170,7 @@ void VesselProcessor::renderChunk (juce::AudioBuffer<float>& io, int start, int 
         faded (fRes, pb (res_on), n, [&] (bool on) { rsp.on = on; resonator.process (xL.data(), xR.data(), n, rsp); });
     }
 
-    // RUIN: sub send → (15) pre tilt → [4x: (6) tube → (15) post tilt → (10) bias] → (9) crush
+    // RUIN: sub send → (15) pre tilt → [4x/8x: (6) tube → (15) post tilt → (10) bias] → (9) crush
     if (isBusTick)
     {
         const float ss = pvBus (sub_send);
@@ -1264,7 +1292,7 @@ void VesselProcessor::renderChunk (juce::AudioBuffer<float>& io, int start, int 
 
     masterFilter.process (xL.data(), xR.data(), n, pvBus (v2_out_cut), pvBus (v2_out_res), isBusTick, busSpan);
 
-    OutputStage::Params osp { pb (exc_on), pvBus (exc_freq), pvBus (exc_amount), pvBus (exc_harm), pb (clip_on), pvBus (clip_ceiling), pvBus (out_gain) };
+    OutputStage::Params osp { pb (exc_on), pvBus (exc_freq), pvBus (exc_amount), pvBus (exc_harm), pb (clip_on), pvBus (clip_ceiling), pvBus (out_gain), pb (v2_peak_guard) };
     outStage.process (xL.data(), xR.data(), n, osp, isBusTick, busSpan);
 
     // sanitize output + write out + telemetry
@@ -1485,6 +1513,7 @@ void VesselProcessor::applyPreset (const FactoryPreset& p)
     const int slot = activeAB.load (std::memory_order_acquire);
     abSlots[(size_t) slot] = captureSnapshot();
     if (! abSlots[(size_t) (1 - slot)].valid) abSlots[(size_t) (1 - slot)] = abSlots[(size_t) slot];
+    undoManager.beginNewTransaction();
 }
 
 FactoryPreset VesselProcessor::captureCurrentPreset (const juce::String& name, const juce::String& author,
@@ -1514,6 +1543,11 @@ FactoryPreset VesselProcessor::captureCurrentPreset (const juce::String& name, c
 VesselProcessor::ABSnapshot VesselProcessor::captureSnapshot() const
 {
     ABSnapshot s;
+    s.program = currentPreset.load (std::memory_order_relaxed);
+    {
+        const juce::ScopedLock sl (irLock);
+        s.impulse = userIrFile;
+    }
     for (int i = 0; i < NUM_PARAMS; ++i) s.normValues[(size_t) i] = params[(size_t) i]->getValue();
     {
         const juce::ScopedLock sl (macroNameLock);
@@ -1531,6 +1565,15 @@ VesselProcessor::ABSnapshot VesselProcessor::captureSnapshot() const
 void VesselProcessor::applySnapshotSmooth (const ABSnapshot& s)
 {
     if (! s.valid) return;
+    currentPreset.store (s.program, std::memory_order_relaxed);
+    {
+        const juce::ScopedLock sl (irLock);
+        if (userIrFile != s.impulse)
+        {
+            userIrFile = s.impulse;
+            userIrDirty = true;
+        }
+    }
     for (int i = 0; i < NUM_PARAMS; ++i)
         if (std::abs (params[(size_t) i]->getValue() - s.normValues[(size_t) i]) > 1.0e-6f)
             params[(size_t) i]->setValueNotifyingHost (s.normValues[(size_t) i]);
@@ -1559,6 +1602,7 @@ void VesselProcessor::setActiveABSlot (int slot)
     beginUndoTransaction (slot == 0 ? "Switch to A" : "Switch to B");
     applySnapshotSmooth (abSlots[(size_t) slot]);
     flushUndoState();
+    undoManager.beginNewTransaction();
     ++abStateVersion;
 }
 
@@ -1605,7 +1649,6 @@ void VesselProcessor::getStateInformation (juce::MemoryBlock& dest)
         state.setProperty ("userIR", userIrFile.getFullPathName(), nullptr);
     }
     state.setProperty ("preset", currentPreset.load (std::memory_order_relaxed), nullptr);
-    state.setProperty ("torch", torchOn.load(), nullptr);
     state.setProperty ("activeAB", activeAB.load (std::memory_order_acquire), nullptr);
     {
         const juce::ScopedLock sl (macroNameLock);
@@ -1695,7 +1738,7 @@ void VesselProcessor::setStateInformation (const void* data, int size)
             for (int i = 0; i < (int) all.size(); ++i) if (same (i)) { restoredProgram = i; break; }
     }
     currentPreset.store (restoredProgram, std::memory_order_relaxed);
-    torchOn = (bool) state.getProperty ("torch", false);
+    state.removeProperty ("torch", nullptr); // Retire the legacy display flag on load.
     activeAB.store (juce::jlimit (0, 1, (int) state.getProperty ("activeAB", 0)), std::memory_order_release);
     {
         const auto names = state.getChildWithName ("MACROS");

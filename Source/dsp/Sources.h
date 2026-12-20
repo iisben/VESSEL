@@ -1,4 +1,5 @@
 #pragma once
+#include "SincReader.h"
 
 #include "Common.h"
 #include "Wavetable.h"
@@ -365,17 +366,23 @@ public:
             for (auto& g : grains)
             {
                 if (! g.active) continue;
-                const float w = hann ((float) g.age / (float) g.len);
+                float w = hann ((float) g.age / (float) g.len);
                 double pos = g.pos;
                 if (g.looped)
                 {
-                    double rel = std::fmod (pos - (double) loopStart, (double) loopLen);
-                    if (rel < 0.0) rel += (double) loopLen;
-                    pos = (double) loopStart + rel;
+                    // Keep older grains on their original capture across stutters.
+                    double rel = std::fmod (pos - (double) g.start, (double) g.span);
+                    if (rel < 0.0) rel += (double) g.span;
+                    pos = (double) g.start + rel;
+                    // Fade through the splice and keep the sinc wings away from stale data.
+                    const double edge = std::min (rel, (double) g.span - rel);
+                    w *= smootherStep ((float) ((edge - 24.0) / std::min (0.0015 * sr, 0.5 * (double) g.span - 24.0)));
                 }
                 const double idx = pos - (double) (writeCount - bufL.w) ;   // map absolute → ring index
-                wl += bufL.readAtHermite (idx) * w * g.gl;
-                wr += bufR.readAtHermite (idx) * w * g.gr;
+                float yl, yr;
+                SincReader::stereo (*g.kernel, bufL, bufR, idx, yl, yr);
+                wl += yl * w * g.gl;
+                wr += yr * w * g.gr;
                 g.pos += (double) g.rate;
                 if (++g.age >= g.len) g.active = false;
             }
@@ -396,7 +403,13 @@ private:
     }
     std::array<float, 514> hannT {};
 
-    struct Grain { double pos = 0; float rate = 1, gl = 1, gr = 1; int len = 0, age = 0; bool active = false, looped = false; };
+    const SincReader* reader = &SincReader::shared();
+    struct Grain
+    {
+        const SincReader::PhaseBank* kernel = nullptr;
+        int64_t start = 0, span = 0;
+        double pos = 0; float rate = 1, gl = 1, gr = 1; int len = 0, age = 0; bool active = false, looped = false;
+    };
 
     void engage (int len)
     {
@@ -413,6 +426,9 @@ private:
             if (g.active) continue;
             const bool rev = rng.uni() < p.reverse;
             g.rate = rev ? -rate : rate;
+            g.kernel = &reader->forPitch (p.pitch);
+            g.start = loopStart;
+            g.span = loopLen;
             g.len = len; g.age = 0; g.active = true;
             const float pan = 0.5f + 0.5f * p.spray * rng.bip();
             g.gl = std::sqrt (1.0f - pan) * 1.41f; g.gr = std::sqrt (pan) * 1.41f;

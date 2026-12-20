@@ -6,7 +6,7 @@ namespace vessel::dsp
 {
 /** (26) Physical-model resonator.
 
-    Eight note-following resonators, played by the keyboard and excited two ways: by the synth bus running
+    Sixteen note-following resonators, played by the keyboard and excited two ways: by the synth bus running
     through them (sympathetic resonance; the noise injector's crackle and hiss make good bows) and by a
     per-note STRIKE (a pluck burst or a mallet hit, louder and brighter with velocity).
 
@@ -42,7 +42,7 @@ class Resonator
 {
 public:
     enum Model { String, Tube, Bell, Bar, Membrane, Plate, Bowl, Gong };
-    static constexpr int kSlots = 8;
+    static constexpr int kSlots = 16;
     static constexpr int kMaxModes = 12;
 
     struct Params
@@ -65,6 +65,7 @@ public:
         }
         inHist.prepare (maxDelay);
         dcL.prepare (sr); dcR.prepare (sr);
+        contactStep = 1.0f / std::max (1.0f, 0.0015f * sr);
         switchStep = 1.0f / (0.005f * sr);
         bloomCoef = 1.0f - std::exp (-1.0f / (0.01f * sr));
         reset();
@@ -87,7 +88,10 @@ public:
     {
         if (note < 0 || note >= 128) return;
         Slot* t = nullptr;
-        for (auto& s : slots) if (s.active && s.note == note) { t = &s; break; }          // re-strike the same string
+        // The incoming note owns a slot throughout its fade. Repeating
+        // the outgoing key must never reset a partial fade to unity.
+        for (auto& s : slots) if (s.pending == note) { t = &s; break; }
+        if (! t) for (auto& s : slots) if (s.active && s.pending < 0 && s.note == note) { t = &s; break; }          // re-strike the same string
         if (! t) for (auto& s : slots) if (! s.active && s.pending < 0) { t = &s; break; }
         if (! t)
         {   // steal: prefer released, then the quietest, then the oldest
@@ -95,13 +99,15 @@ public:
             for (auto& s : slots)
             {
                 const float score = (s.held ? 0.0f : 10.0f) + (1.0f - std::min (1.0f, s.env * 20.0f)) + (float) s.age * 1.0e-6f;
-                if (score > best) { best = score; t = &s; }
+                if (! t || (t->pending >= 0 && s.pending < 0)
+                    || ((t->pending >= 0) == (s.pending >= 0) && score > best))
+                { best = score; t = &s; }
             }
         }
         for (auto& s : slots) ++s.age;
         t->age = 0;
 
-        if (t->active && t->note != note)
+        if (t->active && (t->pending >= 0 || t->note != note || t->fade < 1.0f))
         {   // stolen while ringing at another pitch: 5 ms fade, then restart
             t->pending = note; t->pendingVel = vel; t->pendingOff = false;
             return;
@@ -136,6 +142,11 @@ public:
         auto& s = slots[0];
         for (size_t i = 1; i < slots.size(); ++i) slots[i].held = false;
         if (! s.active) { start (s, note, vel, true); return; }
+        if (s.pending >= 0 || s.fade < 1.0f)
+        {
+            s.pending = note; s.pendingVel = vel; s.pendingOff = false;
+            return;
+        }
         s.note = note; s.held = true; s.sustained = false;
         if (restrike) { s.vel = vel; s.wantStrike = true; }
     }
@@ -148,8 +159,19 @@ public:
         for (auto& s : slots) { clearState (s); s.coefDirty = true; }
     }
 
-    void monoRelease() { for (auto& s : slots) s.held = s.sustained = false; }
-    void allOff()      { for (auto& s : slots) { s.held = s.sustained = false; s.pending = -1; } }
+    void monoRelease()
+    {
+        for (auto& s : slots)
+        {
+            s.held = s.sustained = false;
+            if (s.pending >= 0) s.pendingOff = true;
+        }
+    }
+    void allOff()
+    {
+        sustain = false;
+        for (auto& s : slots) { s.held = s.sustained = false; s.pending = -1; }
+    }
 
     // audio
     /** In place on the stereo bus. Called every chunk; with p.on == false it only lets released strings go. */
@@ -159,7 +181,18 @@ public:
         {
             // idle: no resonance is computed, but the input history stays current so switching back on is clean
             for (int i = 0; i < n; ++i) inHist.push (0.5f * (l[i] + r[i]));
-            for (auto& s : slots) if (! s.held) { s.active = false; s.pending = -1; }
+            for (auto& s : slots)
+            {
+                if (s.pending >= 0)
+                {
+                    const bool off = s.pendingOff;
+                    start (s, s.pending, s.pendingVel, true);
+                    s.pending = -1;
+                    s.held = ! off || sustain;
+                    s.sustained = off && sustain;
+                }
+                if (! s.held) s.active = false;
+            }
             mixR.snap (0.0f);
             wasOn = false;
             return;
@@ -233,7 +266,7 @@ public:
                 else           y = tickModal (s, ig, x);
 
                 // steal fade
-                if (s.pending >= 0)
+                if (s.pending >= 0 || s.fade < 1.0f)
                 {
                     s.fade = std::max (0.0f, s.fade - switchStep);
                     y *= s.fade;
@@ -257,13 +290,14 @@ public:
             auto& s = slots[(size_t) k];
             if (! s.active) continue;
             s.env = std::max (s.peak, s.env * envDecay);
-            if (s.pending >= 0 && s.fade <= 0.0f)
+            if (s.fade <= 0.0f)
             {
+                if (s.pending < 0) { s.active = false; continue; }
                 const int note = s.pending; const float v = s.pendingVel;
                 const bool off = s.pendingOff;
                 s.pending = -1; s.pendingOff = false; s.fade = 1.0f;
                 start (s, note, v, true);
-                if (off) s.held = false;
+                if (off) { s.sustained = sustain; s.held = sustain; }
                 continue;
             }
             const bool ringing = s.peak > 1.0e-5f || s.burstPos < s.burstLen || s.strikePending;
@@ -295,6 +329,9 @@ private:
     struct Slot
     {
         DelayLine line;
+        bool clearLine = true;
+        float lastHz = -1.0f, lastDecay = -1.0f, lastBright = -1.0f;
+        float lastStiff = -1.0f, lastPos = -1.0f;
         std::vector<float> burst;
         int burstLen = 0, burstPos = 0;
 
@@ -320,11 +357,17 @@ private:
         float nz[kMaxModes] {};
         float c1[kMaxModes] {}, c2[kMaxModes] {}, gin[kMaxModes] {}, sinT[kMaxModes] {}, amp[kMaxModes] {};
         float y1[kMaxModes] {}, y2[kMaxModes] {};
+        float hit1[kMaxModes] {}, hit2[kMaxModes] {};
+        float contact = 1.0f;
     };
 
     static void clearState (Slot& s)
     {
-        s.line.clear();
+        // Only the waveguide reads this delay. Defer clearing until its
+        // first use so modal attacks never zero a full string buffer.
+        s.clearLine = true;
+        s.contact = 1.0f;
+        s.strikePending = false;
         s.lp = s.ap1x = s.ap1y = s.ap2x = s.ap2y = 0.0f;
         std::fill (std::begin (s.y1), std::end (s.y1), 0.0f);
         std::fill (std::begin (s.y2), std::end (s.y2), 0.0f);
@@ -339,7 +382,7 @@ private:
         if (fresh) clearState (s);
         s.note = note; s.vel = vel; s.held = true; s.sustained = false; s.active = true; s.quietSamples = 0;
         s.wantStrike = true; s.coefDirty = true; s.fade = 1.0f;
-        const int idx = (int) (&s - slots.data());
+        const int idx = (int) (&s - slots.data()) % 8; // repeat the original stereo positions
         const float pan = ((idx & 1) ? 1.0f : -1.0f) * (0.15f + 0.1f * (float) (idx >> 1));
         const float th = (pan + 1.0f) * kPi * 0.25f;
         s.gl = std::cos (th) * 1.41421356f; s.gr = std::sin (th) * 1.41421356f;
@@ -366,7 +409,11 @@ private:
         const float target = foldUp (midiToHz ((float) s.note + p.tune + p.bend));
         s.hzTarget = target;
         if (s.hz <= 0.0f || p.glideMs <= 0.5f) s.hz = target;
-        else s.hz = target + std::exp (-(float) n / (0.001f * p.glideMs * sr)) * (s.hz - target);
+        else if (std::abs (s.hz - target) > 0.0f)
+        {
+            const double retain = std::exp (-4.605170185988091 * n / (0.001 * p.glideMs * sr));
+            s.hz = (float) (target * std::pow ((double) s.hz / target, retain));
+        }
 
         const bool releasedNow = ! s.held;
         float t60 = std::max (0.02f, p.decay);
@@ -376,11 +423,25 @@ private:
             t60 = std::exp (lerp (std::log (t60), std::log (damped), clamp01 (p.damper)));
         }
 
+        // A stationary note can span many blocks. Reuse the exact
+        // coefficients until a contributing input changes. Gong tension
+        // also depends on the previous audio peak and stays live.
+        if (! s.coefDirty && ! s.wantStrike && model != Gong
+            && juce::exactlyEqual (s.lastHz, s.hz) && juce::exactlyEqual (s.lastDecay, t60) && juce::exactlyEqual (s.lastBright, p.bright)
+            && juce::exactlyEqual (s.lastStiff, p.stiff) && juce::exactlyEqual (s.lastPos, p.pos))
+        {
+            s.d0 = s.d1;
+            return;
+        }
+        s.lastHz = s.hz; s.lastDecay = t60; s.lastBright = p.bright;
+        s.lastStiff = p.stiff; s.lastPos = p.pos;
+
         const float velBright = clamp01 (p.bright + (s.vel - 0.6f) * 0.5f);
         const float strikeAmp = p.strike * (0.25f + 0.75f * s.vel);
 
         if (model == String || model == Tube)
         {
+            if (s.clearLine) { s.line.clear(); s.clearLine = false; }
             const bool tube = model == Tube;
             const float hz = std::min (s.hz, sr * (tube ? 0.06f : 0.12f));
             const float loop = tube ? sr / (2.0f * hz) : sr / hz;          // total loop delay in samples
@@ -483,8 +544,16 @@ private:
             }
             s.wantStrike = false;
             if (s.strikePending)
-            {   // y[n] = A r^n sin((n+1)θ): set y[n−1] = A sinθ with y[n−2] = 0, superposed on the ringing state
-                for (int k = 0; k < count; ++k) s.y1[k] += s.amp[k] * s.sinT[k];
+            {
+                // A mallet takes time to transfer its energy. Ramp just the new
+                // modes into the tail, including on a same-pitch re-strike.
+                if (s.contact < 1.0f) mergeHit (s, contactGain (s.contact));
+                for (int k = 0; k < count; ++k)
+                {
+                    s.hit1[k] = s.amp[k] * s.sinT[k];
+                    s.hit2[k] = 0.0f;
+                }
+                s.contact = 0.0f;
                 s.strikePending = false;
             }
         }
@@ -532,6 +601,17 @@ private:
         return y;
     }
 
+    static float contactGain (float t) noexcept { return t * t * (3.0f - 2.0f * t); }
+
+    static void mergeHit (Slot& s, float gain) noexcept
+    {
+        for (int k = 0; k < s.modes; ++k)
+        {
+            s.y1[k] += gain * s.hit1[k];
+            s.y2[k] += gain * s.hit2[k];
+        }
+    }
+
     float tickModal (Slot& s, float inGain, float x) noexcept
     {
         float sum = 0.0f, low = 0.0f;
@@ -550,6 +630,20 @@ private:
             sum += y;
             if (k < 3) low += y;
         }
+        if (s.contact < 1.0f)
+        {
+            s.contact = std::min (1.0f, s.contact + contactStep);
+            const float gain = contactGain (s.contact);
+            for (int k = 0; k < s.modes; ++k)
+            {
+                const float h = s.c1[k] * s.hit1[k] - s.c2[k] * s.hit2[k];
+                s.hit2[k] = s.hit1[k];
+                s.hit1[k] = h;
+                sum += gain * h;
+                if (k < 3) low += gain * h;
+            }
+            if (s.contact >= 1.0f) mergeHit (s, 1.0f);
+        }
         if (s.bloomK > 0.0f) s.bloomEnv = flushDenormal (s.bloomEnv + bloomCoef * (std::abs (low) - s.bloomEnv));
         return sum;
     }
@@ -559,6 +653,7 @@ private:
     DcBlocker dcL, dcR;
     Rng rng { 0x51A7u };
     Ramp mixR, inputR;
+    float contactStep = 1.0f / 72.0f;
     float sr = 48000.0f, switchGain = 1.0f, switchStep = 1.0f / 240.0f, bloomCoef = 0.002f;
     int maxDelay = 2400;
     bool sustain = false, wasOn = true;
